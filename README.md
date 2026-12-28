@@ -1,16 +1,21 @@
-# AvailCal
+# my-calendly
 
 Aggregate calendar availability from many accounts — Google, Outlook/M365,
 iCloud/Fastmail, plus **device-bound work accounts behind Conditional Access** —
 into a **single private free/busy ICS feed** you subscribe to for personal
 planning. Read-only, private, never shared externally.
 
-> **Privacy by construction, with source attribution.** AvailCal ingests **only
+> **Privacy by construction, with source attribution.** my-calendly ingests **only
 > busy intervals** — `start` / `end` / `status` plus a **single owner-assigned
 > one-word source label**. Titles, descriptions, attendees and locations are
 > stripped at the earliest point. The label becomes each event's `SUMMARY`
 > (and `CATEGORIES`) so you can still tell *which* calendar a block came from —
 > a coarse tag like `Work`, `Perso`, `iCloud`, never event content.
+
+> **Naming.** The project was previously called AvailCal / cal-hub. Live
+> identifiers keep the old `availcal` name on purpose: the Worker, R2 bucket,
+> `availcal.*` hostname, `AVAILCAL_*` variables, Python module, and the macOS and
+> Windows agents. Renaming those would need a data and credential migration.
 
 ## How it works (Model B: scale-to-zero)
 
@@ -153,7 +158,7 @@ custom domain, or the `*.workers.dev` host) — see [docs/SUBSCRIBE.md](docs/SUB
 - **Booking page (any platform)**: `GET /book` turns a free slot into a calendar
   event — universal `.ics` download + Add-to-Google/Outlook links (you're the
   invitee). Works whatever calendar the booker uses; no write credential —
-  AvailCal stays read-only.
+  my-calendly stays read-only.
 
 ## Known, accepted properties
 

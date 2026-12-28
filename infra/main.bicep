@@ -1,4 +1,4 @@
-// AvailCal infrastructure — Model B: a scheduled, scale-to-zero Container Apps
+// my-calendly infrastructure — Model B: a scheduled, scale-to-zero Container Apps
 // Job (NOT an always-on service) that runs the merge pipeline hourly.
 //
 // Provisions: Storage Account + blob container, Key Vault (RBAC mode),

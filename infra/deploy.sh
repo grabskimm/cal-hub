@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy AvailCal infrastructure to a resource group.
+# Deploy my-calendly infrastructure to a resource group.
 #
 # Prereqs: az CLI logged in (`az login`), and the merge image already pushed to
 # a registry referenced by infra/main.bicepparam (containerImage).

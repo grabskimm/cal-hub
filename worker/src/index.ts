@@ -1,5 +1,5 @@
 /**
- * AvailCal Cloudflare Worker.
+ * my-calendly Cloudflare Worker.
  *
  * Three responsibilities, all scale-to-zero:
  *

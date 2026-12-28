@@ -1,4 +1,4 @@
-# AvailCal source registry.
+# my-calendly source registry.
 #
 # ONE place defines every source-calendar label. Both the merge job and the
 # local agents read this file. Each raw input — an ICS feed key, a CalDAV

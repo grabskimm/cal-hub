@@ -1,6 +1,6 @@
-# Running AvailCal on Cloudflare R2
+# Running my-calendly on Cloudflare R2
 
-AvailCal's storage layer is backend-agnostic. To use **Cloudflare R2** (instead
+my-calendly's storage layer is backend-agnostic. To use **Cloudflare R2** (instead
 of Azure Blob) you only configure R2 env vars — the same `merge/` image runs
 unchanged. R2 is S3-compatible and has **no egress fees**, which is ideal for a
 feed polled hourly by several clients.

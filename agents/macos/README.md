@@ -1,7 +1,7 @@
-# AvailCal — macOS agent (EventKit)
+# my-calendly — macOS agent (EventKit)
 
 Reads busy intervals from the **local** macOS calendar store via EventKit and
-uploads privacy-safe busy JSON to the AvailCal **Cloudflare Worker** (or, for
+uploads privacy-safe busy JSON to the my-calendly **Cloudflare Worker** (or, for
 legacy deployments, Azure Blob). Because it reads the on-device store, it covers
 work accounts that sync to Calendar.app even when the server forbids published
 ICS.

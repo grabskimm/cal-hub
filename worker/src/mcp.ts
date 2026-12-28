@@ -38,7 +38,7 @@ import { slotIsBookable } from './scheduling';
 export type McpEnv = ScheduleEnv;
 export { type ScheduleConfig, scheduleConfig, utcDateMs };
 
-export const MCP_SERVER_NAME = 'availcal';
+export const MCP_SERVER_NAME = 'my-calendly';
 /**
  * Advertised in the initialize response. BUMP THIS whenever the tool set
  * changes: clients cache tools/list, and several key that cache on serverInfo,

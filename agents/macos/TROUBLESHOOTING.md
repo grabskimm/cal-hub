@@ -1,4 +1,4 @@
-# AvailCal macOS agent — Troubleshooting
+# my-calendly macOS agent — Troubleshooting
 
 Field guide to the failures seen setting up the EventKit agent
 (`export_calendar.py` + `com.availcal.export.plist` + `install.sh`). Most of
@@ -40,7 +40,7 @@ only come from an old file.
 # find the stale file(s):
 grep -rl "from datetime import UTC" ~ /usr/local /opt 2>/dev/null
 # overwrite the install copy with the current one:
-cp /path/to/cal-centrel/agents/macos/export_calendar.py ~/availcal/
+cp /path/to/my-calendly/agents/macos/export_calendar.py ~/availcal/
 # clear stale bytecode:
 rm -rf ~/availcal/__pycache__
 # make sure launchd isn't pointed at a different/old path:

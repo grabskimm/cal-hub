@@ -100,7 +100,7 @@
     "FOOTER_OWNER": "Mendel Grabski",
     "OWNER_SITE_URL": "https://mendelg.tech",
     // Public source link shown in the footer ("self-built, runs on Cloudflare").
-    "SOURCE_URL": "https://github.com/grabskimm/cal-hub",
+    "SOURCE_URL": "https://github.com/grabskimm/my-calendly",
     // Optional explicit override for the public page title; when empty, OWNER_NAME
     // drives it.
     "PUBLIC_PAGE_TITLE": "",

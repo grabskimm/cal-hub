@@ -4,7 +4,7 @@ import { formatProjects, type GhRepo } from '../src/github';
 
 describe('formatProjects', () => {
   const repos: GhRepo[] = [
-    { name: 'cal-hub', description: 'Availability planning', language: 'TypeScript', homepage: 'https://availability.mendelg.tech', fork: false, stargazers_count: 1, pushed_at: '2026-06-25T00:00:00Z' },
+    { name: 'my-calendly', description: 'Availability planning', language: 'TypeScript', homepage: 'https://availability.mendelg.tech', fork: false, stargazers_count: 1, pushed_at: '2026-06-25T00:00:00Z' },
     { name: 'some-fork', description: 'forked thing', language: 'Go', fork: true, stargazers_count: 9, pushed_at: '2026-06-20T00:00:00Z' },
     { name: 'grabskimm', description: 'profile readme', fork: false, stargazers_count: 0, pushed_at: '2025-07-28T00:00:00Z' },
     { name: 'aws-labs', description: 'Security labs', language: 'HCL', fork: false, stargazers_count: 1, pushed_at: '2025-11-28T00:00:00Z' },
@@ -13,7 +13,7 @@ describe('formatProjects', () => {
 
   it('keeps only own (non-fork, non-archived) repos and excludes the profile repo', () => {
     const out = formatProjects(repos, 'grabskimm');
-    expect(out).toContain('cal-hub');
+    expect(out).toContain('my-calendly');
     expect(out).toContain('aws-labs');
     expect(out).not.toContain('some-fork'); // fork
     expect(out).not.toContain('archived-thing'); // archived
@@ -23,8 +23,8 @@ describe('formatProjects', () => {
   it('formats lang, description, and homepage and ranks by stars then recency', () => {
     const out = formatProjects(repos, 'grabskimm');
     const lines = out.split('\n');
-    // cal-hub and aws-labs both have 1 star; cal-hub pushed more recently -> first.
-    expect(lines[0]).toBe('- cal-hub [TypeScript] — Availability planning (https://availability.mendelg.tech)');
+    // my-calendly and aws-labs both have 1 star; my-calendly pushed more recently -> first.
+    expect(lines[0]).toBe('- my-calendly [TypeScript] — Availability planning (https://availability.mendelg.tech)');
     expect(lines[1]).toBe('- aws-labs [HCL] — Security labs');
   });
 

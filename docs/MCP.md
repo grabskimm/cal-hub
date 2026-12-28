@@ -1,6 +1,6 @@
 # MCP endpoint (`POST /mcp`)
 
-AvailCal exposes its **read-only** availability to AI agents over the
+my-calendly exposes its **read-only** availability to AI agents over the
 [Model Context Protocol](https://modelcontextprotocol.io). An agent can ask when
 you are free and re-check a specific time; it cannot book, cancel or modify
 anything.
@@ -20,7 +20,7 @@ anything.
 **Claude Code**
 
 ```bash
-claude mcp add --transport http availcal https://availability.mendelg.tech/mcp
+claude mcp add --transport http my-calendly https://availability.mendelg.tech/mcp
 claude mcp list
 ```
 
@@ -48,7 +48,7 @@ curl -sS https://availability.mendelg.tech/mcp \
 > **If your client shows an old tool set** (e.g. `toolCount: 3`, no
 > `list_busy_blocks`) even after reconnecting: clients cache `tools/list`, and
 > several key that cache on `serverInfo`. Check which build you are talking to —
-> `initialize` should report `{"name":"availcal","version":"1.1.0"}`. If it
+> `initialize` should report `{"name":"my-calendly","version":"1.1.0"}`. If it
 > reports `1.0.0`, the client is serving a cached manifest and needs its entry
 > removed and re-added (not just refreshed). Verify the server directly with:
 >

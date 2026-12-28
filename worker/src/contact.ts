@@ -5,7 +5,7 @@
  * Sending is provider-agnostic (Resend by default, SendGrid optional) so the
  * only secret needed is an API key; nothing about the visitor is stored. If no
  * provider is configured the form falls back to a plain mailto: link, so the
- * page is always useful and AvailCal keeps working with zero backend secrets.
+ * page is always useful and my-calendly keeps working with zero backend secrets.
  */
 import { escapeHtml, SHARED_CSS, THEME_BTN, THEME_HEAD, THEME_JS } from './availability-page';
 

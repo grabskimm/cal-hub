@@ -1,6 +1,6 @@
-# AvailCal — Cloudflare Worker + Container
+# my-calendly — Cloudflare Worker + Container
 
-The Cloudflare deployment of AvailCal. One Worker does four jobs, all
+The Cloudflare deployment of my-calendly. One Worker does four jobs, all
 scale-to-zero:
 
 1. **Hourly Cron Trigger** boots the **merge Container** (the `merge/` Python
@@ -38,8 +38,8 @@ add the public/scheduling host; step 11 wires device-bound accounts.
 
 ### 1. Clone & install
 ```bash
-git clone https://github.com/grabskimm/cal-centrel.git
-cd cal-centrel/worker
+git clone https://github.com/grabskimm/my-calendly.git
+cd my-calendly/worker
 npm ci
 npx wrangler login          # or export CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID
 ```
@@ -287,7 +287,7 @@ Toggle it with the `MCP_ENABLED` var in `wrangler.jsonc` (`"false"` disables the
 route entirely). Connect with:
 
 ```bash
-claude mcp add --transport http availcal https://<PUBLIC_FEED_HOST>/mcp
+claude mcp add --transport http my-calendly https://<PUBLIC_FEED_HOST>/mcp
 ```
 
 See [`docs/MCP.md`](../docs/MCP.md) for the tool schemas, the timezone contract,
@@ -296,7 +296,7 @@ and the rationale for the auth and Origin decisions.
 ### Booking (provider-agnostic, read-only)
 
 `GET /book` on the public host is a ready-made booking page that **uses the
-availability AvailCal generates** (it fetches the same `/slots.json`, so only
+availability my-calendly generates** (it fetches the same `/slots.json`, so only
 genuinely-free times are offered). The booker's platform is unknown, so picking a
 slot opens a **modal that launches their preferred app**, prefilled with the time:
 
@@ -309,8 +309,8 @@ booker an invite — see *"Book it for me"* below.)
 
 The Google/Outlook links add **you (the owner)** as guest/invitee, so saving on
 those paths notifies you; the `.ics` is the universal fallback. There is **no
-write credential, no OAuth, no backend** — AvailCal stays read-only. Once the
-booked event lands on a calendar AvailCal already reads, that slot drops out of
+write credential, no OAuth, no backend** — my-calendly stays read-only. Once the
+booked event lands on a calendar my-calendly already reads, that slot drops out of
 availability on the next hourly merge (subject to the usual feed-cache lag).
 
 Configure it with `vars` in `wrangler.jsonc`:
@@ -323,14 +323,14 @@ Configure it with `vars` in `wrangler.jsonc`:
 
 > **Why not a hosted tool (Calendly, Microsoft Bookings, Acuity)?** They derive
 > availability from the calendar account they're *connected to* — they do **not**
-> read an external feed — so they can't natively reflect AvailCal's *aggregated*
-> availability. To use one anyway, subscribe AvailCal's **private** ICS feed into
+> read an external feed — so they can't natively reflect my-calendly's *aggregated*
+> availability. To use one anyway, subscribe my-calendly's **private** ICS feed into
 > the calendar that tool checks for conflicts; caveat: subscribed-ICS refresh lags
 > hours and not every tool honors subscribed calendars. The `/book` page avoids
 > that by consuming `/slots.json` directly. If you want a hosted tool's polish
 > (reminders, reschedule, payments) AND fully-automated booking, point your own
 > backend at `/slots.json` and create events via the provider's API (Google /
-> Microsoft Graph) — that backend, not AvailCal, holds the write credential.
+> Microsoft Graph) — that backend, not my-calendly, holds the write credential.
 
 ### "Book it for me" → create the event on your Outlook calendar (optional)
 
@@ -353,7 +353,7 @@ disabled and `/book` just shows the calendar links. Setup:
    ```powershell
    New-ApplicationAccessPolicy -AppId <client-id> `
      -PolicyScopeGroupId <your-mailbox-or-mail-enabled-security-group> `
-     -AccessRight RestrictAccess -Description "AvailCal booking"
+     -AccessRight RestrictAccess -Description "my-calendly booking"
    ```
 3. **Cloudflare Turnstile** (dash → Turnstile) → create a widget for the public
    host; note the **site key** (public) and **secret**.

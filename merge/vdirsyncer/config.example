@@ -1,9 +1,9 @@
-# vdirsyncer config for AvailCal CalDAV sources (iCloud + Fastmail).
+# vdirsyncer config for my-calendly CalDAV sources (iCloud + Fastmail).
 #
 # Copy to `config`, fill in usernames and APP-SPECIFIC passwords (never your
 # main password), then point AVAILCAL_VDIRSYNCER_CONFIG at it. The job runs
 # `vdirsyncer -c <config> discover && sync`, which writes .ics files under
-# `status_path`/the storage paths below; AvailCal then reads those as a normal
+# `status_path`/the storage paths below; my-calendly then reads those as a normal
 # ICS source. The collection directory name must match a key in the [caldav]
 # section of sources.toml so it resolves to the right one-word label.
 #
@@ -18,7 +18,7 @@ status_path = "~/.vdirsyncer/status/"
 a = "icloud_local"
 b = "icloud_remote"
 collections = ["from b"]
-# Only sync down; AvailCal is read-only and must never write back.
+# Only sync down; my-calendly is read-only and must never write back.
 conflict_resolution = "b wins"
 
 [storage icloud_local]
