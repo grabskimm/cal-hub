@@ -78,6 +78,12 @@ describe('booking flow', () => {
     expect(chips()).toHaveLength(2); // 16 July in Tokyo is preselected
   });
 
+  it('opens on the first day with times, without starting a booking', async () => {
+    await boot();
+    expect(chips()).toHaveLength(2);
+    expect($('modal').hidden).toBe(true);
+  });
+
   it('says so when the chosen time is gone', async () => {
     await boot('?at=2026-07-15T18%3A00%3A00.000Z');
     expect($('modal').hidden).toBe(true);

@@ -30,8 +30,8 @@ export const SHARED_CSS = `
   :root {
     color-scheme:light;
     --bg:#fff; --card:#fff; --hover:#f3f5f8; --off:#767d88;
-    --ink:#14181f; --muted:#5d6470; --line:#dfe2e7; --edge:#8b929d;
-    --brand:#1557d6; --onbrand:#fff; --chip:#e9f0fe; --chipink:#1148b5;
+    --ink:#10151d; --muted:#48505c; --line:#dfe2e7; --edge:#8b929d;
+    --brand:#1557d6; --onbrand:#fff; --band:#1557d6; --chip:#c9dcff; --chipink:#0b3a99;
     --ok:#1b7a43; --err:#b3261e; --ring:rgba(21,87,214,.3); --veil:rgba(20,24,31,.45);
     --radius:10px;
   }
@@ -39,30 +39,34 @@ export const SHARED_CSS = `
     color-scheme:dark;
     --bg:#111418; --card:#181c22; --hover:#222831; --off:#858e9b;
     --ink:#eef1f5; --muted:#a0a8b4; --line:#2c323b; --edge:#68717e;
-    --brand:#7aa7ff; --onbrand:#0b1730; --chip:#1c2a45; --chipink:#bcd2ff;
+    --brand:#7aa7ff; --onbrand:#0b1730; --band:#173f96; --chip:#24407a; --chipink:#dbe7ff;
     --ok:#6fd394; --err:#ff9a91; --ring:rgba(122,167,255,.4); --veil:rgba(0,0,0,.6);
   }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  /* Reserve the scrollbar gutter on both sides so pages with and without a
-     scrollbar center identically; clip stray horizontal overflow. */
-  html { -webkit-text-size-adjust:100%; scrollbar-gutter:stable both-edges; }
+  /* Always show the scrollbar track, so short and long pages center identically and
+     the band still reaches both edges; clip stray horizontal overflow. */
+  html { -webkit-text-size-adjust:100%; overflow-y:scroll; }
   body { margin:0; overflow-x:clip; color:var(--ink); background:var(--bg);
     font:16px/1.5 Figtree, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   button, input, select, textarea { font:inherit; color:inherit; }
   a { color:var(--brand); }
   :focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+  /* The top bar and heading sit on one solid band that reaches both screen edges. */
+  .band { background:var(--band); color:#fff; margin-bottom:1.75rem; }
+  .band :focus-visible { outline-color:#fff; }
   .site, .intro, .wrap { max-width:880px; margin:0 auto; padding-inline:1.25rem; }
   .site { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem; min-height:3.75rem; }
   .site a, .site button { display:inline-flex; align-items:center; min-height:2.75rem; padding:0 .6rem; border:0;
-    border-radius:var(--radius); background:none; color:var(--muted); font-size:.95rem; text-decoration:none;
+    border-radius:var(--radius); background:none; color:#fff; font-size:.95rem; font-weight:500; text-decoration:none;
     white-space:nowrap; cursor:pointer; }
-  .site .brand { margin-right:auto; padding-left:0; font-weight:600; color:var(--ink); }
-  .site a:hover, .site button:hover { color:var(--ink); }
+  .site .brand { margin-right:auto; padding-left:0; font-weight:600; }
+  .site a:hover { text-decoration:underline; }
+  .site button:hover { background:rgba(255,255,255,.16); }
   .site .theme-toggle { width:2.75rem; justify-content:center; margin-right:-.6rem; font-size:1.05rem; }
-  .intro { padding-block:.5rem 1.5rem; }
+  .intro { padding-block:.75rem 1.75rem; }
   .intro h1 { margin:0; font-size:clamp(1.6rem, 5vw, 2.1rem); line-height:1.15; font-weight:600; letter-spacing:-.015em; }
-  .intro p { margin:.35rem 0 0; color:var(--muted); }
+  .intro p { margin:.35rem 0 0; }
   .wrap { padding-bottom:3rem; }
   .controls { display:flex; flex-wrap:wrap; gap:1rem; align-items:flex-end; }
   .field { display:flex; flex-direction:column; gap:.3rem; }
@@ -98,15 +102,15 @@ export const SHARED_CSS = `
   /* Circles sized to the column, never wider than it, so days cannot overlap. */
   .cal-cell { width:min(100%,2.75rem); aspect-ratio:1; padding:0; border:0; border-radius:50%; background:none; color:var(--off);
     display:grid; place-items:center; }
-  .cal-cell.has { background:var(--chip); color:var(--chipink); font-weight:500; cursor:pointer; }
+  .cal-cell.has { background:var(--chip); color:var(--chipink); font-weight:600; cursor:pointer; }
   .cal-cell.has:hover { box-shadow:inset 0 0 0 1.5px var(--brand); }
   .cal-cell.today { text-decoration:underline; text-underline-offset:.25em; text-decoration-thickness:2px; }
   .cal-cell.sel { background:var(--brand); color:var(--onbrand); }
   .picked { margin:0; font-weight:600; font-size:1.05rem; min-height:2.75rem; display:flex; align-items:center; }
   .part { margin:.75rem 0 .5rem; font-size:.95rem; font-weight:400; color:var(--muted); }
   .times { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
-  .chip { min-height:2.75rem; padding:0 .25rem; border:1px solid var(--edge); border-radius:var(--radius); background:var(--card);
-    font-weight:500; white-space:nowrap; cursor:pointer; }
+  .chip { min-height:2.75rem; padding:0 .25rem; border:1.5px solid var(--brand); border-radius:var(--radius); background:var(--card);
+    color:var(--brand); font-weight:600; white-space:nowrap; cursor:pointer; }
   .chip:hover { background:var(--brand); border-color:var(--brand); color:var(--onbrand); }
   .timecard .empty { color:var(--muted); padding-top:.6rem; }
 
@@ -141,7 +145,7 @@ export const SHARED_CSS = `
 /** Top bar plus page heading, shared by every page. Callers pass escaped HTML. */
 export function siteHeader(o: { homeHref?: string; links?: string; title: string; sub: string }): string {
   const brand = o.homeHref ? `<a class="brand" href="${o.homeHref}">my-calendly</a>` : '<span class="brand">my-calendly</span>';
-  return `<nav class="site">
+  return `<div class="band"><nav class="site">
     ${brand}
     ${o.links ?? ''}
     ${THEME_BTN}
@@ -149,7 +153,7 @@ export function siteHeader(o: { homeHref?: string; links?: string; title: string
   <header class="intro">
     <h1>${o.title}</h1>
     <p>${o.sub}</p>
-  </header>`;
+  </header></div>`;
 }
 
 // Populates a <select id=tz> with the browser's IANA zones (grouped by region
@@ -240,12 +244,11 @@ function createPicker(opts) {
   }
   var didInit=false;
   function refresh(){
-    // We deliberately do NOT auto-select a date — the times panel stays a prompt
-    // until the user picks a day. Exception: an explicit
-    // initialDate (e.g. ?from=) preselects that day once on first load.
+    // On first load, open on initialDate (e.g. ?at=) or else the first open day, so
+    // times show straight away and a nearly finished month does not look empty.
     var tz=opts.getTz(); var groups=group(tz); var keys=[...groups.keys()].sort();
     if(selKey && !groups.has(selKey)) selKey=null;
-    if(!selKey && !didInit && opts.initialDate && groups.has(opts.initialDate)) selKey=opts.initialDate;
+    if(!selKey && !didInit) selKey = groups.has(opts.initialDate) ? opts.initialDate : (keys[0] || null);
     didInit=true;
     var base = selKey || keys[0] || new Date().toLocaleDateString('en-CA',{timeZone:tz});
     var bp=base.split('-'); if(!view) view={y:+bp[0], m:+bp[1]-1};
