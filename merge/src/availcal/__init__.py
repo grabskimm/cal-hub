@@ -1,4 +1,4 @@
-"""AvailCal — private free/busy calendar aggregation.
+"""my-calendly — private free/busy calendar aggregation.
 
 Privacy by construction: only busy intervals (start/end/status) and a single
 owner-assigned one-word source label ever enter the pipeline. No titles,

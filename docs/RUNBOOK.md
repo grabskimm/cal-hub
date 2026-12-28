@@ -1,6 +1,6 @@
 # Runbook
 
-Operational guide for AvailCal: secrets, the manual live-validation checklist,
+Operational guide for my-calendly: secrets, the manual live-validation checklist,
 rotation, and troubleshooting — especially the silent-failure modes.
 
 ## Assumptions baked into the build
@@ -100,7 +100,7 @@ curl -s 'https://availability.example.com/slots.json?duration=30&tz=America/New_
 Confirm `/slots.json` honours `tz`/`duration`/`workStart`/`workEnd`/`days`, that
 slot times are correct across a DST boundary, and that busy windows are excluded.
 It is read-only: selecting a slot in the demo only emits an event for your
-booking flow to handle — AvailCal never writes to a calendar.
+booking flow to handle — my-calendly never writes to a calendar.
 
 ## One-time setup — Azure (alternative)
 
@@ -126,7 +126,7 @@ az keyvault secret set --vault-name <KV_NAME> \
 
 ### 3. Provision agent credentials (device-bound accounts)
 Prefer an **Arc Managed Identity** with **Storage Blob Data Contributor** on
-*only* the AvailCal container. Otherwise mint a **write-scoped SAS** for each
+*only* the my-calendly container. Otherwise mint a **write-scoped SAS** for each
 device, limited to its single blob path:
 ```bash
 # Example: write-only SAS for the Windows agent's blob, ~100 days

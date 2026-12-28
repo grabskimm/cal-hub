@@ -1,7 +1,7 @@
-# AvailCal — Windows agent (Outlook COM)
+# my-calendly — Windows agent (Outlook COM)
 
 Reads busy intervals from the **already-synced** local Outlook store via the COM
-object model and uploads privacy-safe busy JSON to the AvailCal **Cloudflare
+object model and uploads privacy-safe busy JSON to the my-calendly **Cloudflare
 Worker** (or, for legacy deployments, Azure Blob). Works for work accounts behind
 Conditional Access because it never makes a network calendar call — it reads the
 data Outlook has already synced locally.

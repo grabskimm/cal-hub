@@ -1,4 +1,4 @@
-# AvailCal merge job — runs as a scheduled Azure Container Apps Job (scale-to-zero).
+# my-calendly merge job — runs as a scheduled Azure Container Apps Job (scale-to-zero).
 # Slim Python 3.12 with the vdirsyncer CLI baked in for the CalDAV channel.
 #
 # BASE_IMAGE is overridable only to swap in a mirror when Docker Hub is

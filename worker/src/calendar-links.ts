@@ -1,6 +1,6 @@
 /**
  * Provider-agnostic "add to calendar" builders for the booking page. The
- * booker's platform is unknown, so a selected AvailCal free slot becomes a
+ * booker's platform is unknown, so a selected my-calendly free slot becomes a
  * universal `.ics` (Apple Calendar / Outlook desktop / anything) plus quick
  * links for Google and Outlook web. All read-only — no write credential.
  *

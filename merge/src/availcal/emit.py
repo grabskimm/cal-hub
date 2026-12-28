@@ -56,7 +56,7 @@ def _calendar(name: str) -> icalendar.Calendar:
     return cal
 
 
-def emit_merged_ics(intervals: list[BusyInterval], *, name: str = "AvailCal") -> bytes:
+def emit_merged_ics(intervals: list[BusyInterval], *, name: str = "my-calendly") -> bytes:
     """Build the single merged free/busy feed with stable per-block UIDs."""
     cal = _calendar(name)
     for iv in sorted(intervals, key=lambda i: (i.start, i.source)):
@@ -147,7 +147,7 @@ def emit_per_source(intervals: list[BusyInterval]) -> dict[str, bytes]:
 
     out: dict[str, bytes] = {}
     for label, ivs in by_source.items():
-        cal = _calendar(f"AvailCal · {label}")
+        cal = _calendar(f"my-calendly · {label}")
         for iv in sorted(ivs, key=lambda i: (i.start, i.end)):
             uid = iv.uid or iv.stable_uid()
             cal.add_component(_vevent(iv, uid=uid))

@@ -1,5 +1,5 @@
 [project]
-name = "availcal"
+name = "my-calendly"
 version = "0.1.0"
 description = "Aggregate calendar availability from many accounts into one private free/busy ICS feed."
 requires-python = ">=3.12"

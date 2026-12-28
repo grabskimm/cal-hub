@@ -1,8 +1,8 @@
 {
-  "name": "availcal-worker",
+  "name": "my-calendly-worker",
   "version": "0.1.0",
   "private": true,
-  "description": "Cloudflare Worker that schedules the AvailCal merge Container and serves the feed from R2.",
+  "description": "Cloudflare Worker that schedules the my-calendly merge Container and serves the feed from R2.",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "deploy": "wrangler deploy",

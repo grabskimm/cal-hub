@@ -1,9 +1,9 @@
 /**
  * Provider-agnostic booking page served at `/book` on the public host. Reads
- * AvailCal's /slots.json (owner working hours, only free times). Selecting a slot
+ * my-calendly's /slots.json (owner working hours, only free times). Selecting a slot
  * opens a modal that adds the time to the visitor's calendar: Google / Outlook
  * calendar, or a universal .ics download. No write credential, no backend —
- * AvailCal stays read-only. Times show in a tz the visitor picks.
+ * my-calendly stays read-only. Times show in a tz the visitor picks.
  */
 import { CALENDAR_PICKER_JS, escapeHtml, SHARED_CSS, THEME_BTN, THEME_HEAD, THEME_JS, TZ_PICKER_JS } from './availability-page';
 import { googleCalendarUrl, icsContent, outlookComposeUrl } from './calendar-links';

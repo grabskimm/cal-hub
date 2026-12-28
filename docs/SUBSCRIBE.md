@@ -1,6 +1,6 @@
 # Subscribing your calendar client
 
-AvailCal publishes one merged feed at object key `merged/availability.ics`.
+my-calendly publishes one merged feed at object key `merged/availability.ics`.
 Subscribe clients to a **private, read-only URL** of it:
 
 - **Cloudflare (primary):** a custom domain
@@ -36,7 +36,7 @@ booking flow. Full param reference:
 **Booking (any platform):** `GET /book` on the public host lets a visitor pick a
 free slot, then a modal **launches their app** prefilled with the time — email
 the request via Gmail / Outlook / default Mail, or add to Google / Outlook
-calendar, or download a universal `.ics`. No write credential; AvailCal stays
+calendar, or download a universal `.ics`. No write credential; my-calendly stays
 read-only. Details:
 [worker/README.md](../worker/README.md#booking-provider-agnostic-read-only).
 

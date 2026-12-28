@@ -20,7 +20,7 @@ describe('bookingHtml', () => {
     expect(html).toContain('Book a time with Mendel');
   });
 
-  it('consumes AvailCal /slots.json', () => {
+  it('consumes my-calendly /slots.json', () => {
     expect(html).toContain('/slots.json?');
   });
 

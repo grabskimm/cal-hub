@@ -1,6 +1,6 @@
 # Architecture
 
-AvailCal merges free/busy availability from many calendars into one private ICS
+my-calendly merges free/busy availability from many calendars into one private ICS
 feed. This document is the decided design; it does not get redesigned per run.
 
 ## Goals & non-goals
