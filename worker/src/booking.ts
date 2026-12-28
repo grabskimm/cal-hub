@@ -5,7 +5,7 @@
  * calendar, or a universal .ics download. No write credential, no backend —
  * my-calendly stays read-only. Times show in a tz the visitor picks.
  */
-import { CALENDAR_PICKER_JS, escapeHtml, SHARED_CSS, THEME_BTN, THEME_HEAD, THEME_JS, TZ_PICKER_JS } from './availability-page';
+import { CALENDAR_PICKER_JS, escapeHtml, SHARED_CSS, siteHeader, THEME_HEAD, THEME_JS, TZ_PICKER_JS } from './availability-page';
 import { googleCalendarUrl, icsContent, outlookComposeUrl } from './calendar-links';
 
 export interface BookingPageCfg {
@@ -30,6 +30,9 @@ export interface BookingPageCfg {
   };
 }
 
+const SUBJECT_FIELD =
+  '<label class="fl"><span>Subject</span><input id="m-subject" type="text" placeholder="Meeting" /></label>';
+
 export function bookingHtml(cfg: BookingPageCfg): string {
   const cfgJson = JSON.stringify(cfg);
   return `<!doctype html>
@@ -41,112 +44,94 @@ ${THEME_HEAD}
 <meta name="robots" content="noindex" />
 <title>Book a time</title>
 <style>${SHARED_CSS}
-  .req { margin-top:1rem; padding-top:1rem; border-top:1px solid var(--line); text-align:left; }
-  .req h4 { margin:0 0 .2rem; font-size:.95rem; }
-  .req .rsub { margin:0 0 .7rem; color:var(--muted); font-size:.82rem; }
-  .req label { display:block; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:.5rem 0 .2rem; }
-  .req input[type=text], .req input[type=email], .req input[type=tel] { width:100%; padding:.6rem .7rem; font:inherit; color:var(--ink); background:var(--field); border:1px solid var(--line); border-radius:10px; }
-  .req .rphone-note { font-size:.78rem; color:var(--muted); margin:.4rem 0 0; text-align:left; }
-  .req input:focus { outline:none; border-color:var(--brand); }
-  .req .mtg { display:flex; gap:.8rem; flex-wrap:wrap; margin-top:.3rem; }
-  .req .mtg label { display:inline-flex; align-items:center; gap:.35rem; text-transform:none; letter-spacing:0; font-weight:500; font-size:.85rem; color:var(--ink); margin:0; }
-  .req .hp { position:absolute; left:-9999px; }
-  .req .rstatus { font-size:.83rem; margin:.5rem 0 0; }
-  .req .rstatus.ok { color:var(--ok); font-weight:700; }
-  .req .rstatus.err { color:#dc2626; font-weight:700; }
-  .req .cf-turnstile { margin:.6rem 0; }
-  #confirmed .okmark { color:#16a34a; }
-  #confirmed h3 { margin:.2rem 0 .1rem; }
+  .fl { display:block; margin:0 0 .9rem; }
+  .fl > span { display:block; margin-bottom:.3rem; font-size:.95rem; }
+  .mtg { border:0; margin:0 0 1.1rem; padding:0; }
+  .mtg legend { padding:0; margin-bottom:.3rem; font-size:.95rem; }
+  .mtg > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(5rem,1fr)); gap:.5rem; }
+  .mtg label { position:relative; display:grid; place-items:center; min-height:2.75rem; border:1px solid var(--edge);
+    border-radius:var(--radius); background:var(--card); font-weight:500; cursor:pointer; }
+  .mtg input { position:absolute; opacity:0; pointer-events:none; }
+  .mtg label:has(:checked) { background:var(--brand); border-color:var(--brand); color:var(--onbrand); }
+  .mtg label:has(:focus-visible) { outline:2px solid var(--brand); outline-offset:2px; }
+  .rphone-note { margin:-.4rem 0 1.1rem; font-size:.9rem; color:var(--muted); }
+  .hp { position:absolute; left:-9999px; }
+  .rstatus { margin:.7rem 0 0; font-size:.95rem; }
+  .rstatus:empty { display:none; }
+  .rstatus.err { color:var(--err); }
+  .cf-turnstile { margin:0 0 .9rem; }
+  #confirmed h3 { color:var(--ok); outline:none; }
+  #c-done { margin-top:1.25rem; }
 </style>
 ${cfg.scheduling?.enabled && cfg.scheduling.turnstileSiteKey
   ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>'
   : ''}
 </head>
 <body>
-  <header class="hero">
-    <nav class="topnav">
-      <a href="${escapeHtml(cfg.homeHref ?? '/')}">⌂ Home</a>
-      <span class="spacer"></span>
-      ${cfg.contactHref ? `<a href="${escapeHtml(cfg.contactHref)}">✉ Contact</a>` : ''}
-      ${THEME_BTN}
-    </nav>
-    <h1>${escapeHtml(cfg.heading)}</h1>
-    <p>Choose a day, then a time. Shown in your time zone.</p>
-  </header>
-  <div class="wrap">
-    <div class="panel">
-      <div class="controls">
-        <div class="field tzfield">
-          <label for="tz">Time zone</label>
-          <select id="tz"></select>
-        </div>
-        <div class="field grow"><label for="title">Subject</label><input type="text" id="title" /></div>
+  ${siteHeader({
+    homeHref: escapeHtml(cfg.homeHref ?? '/'),
+    links: cfg.contactHref ? `<a href="${escapeHtml(cfg.contactHref)}">Contact</a>` : '',
+    title: escapeHtml(cfg.heading),
+    sub: `${escapeHtml(cfg.durationMin)} minutes. Choose a day, then a time.`,
+  })}
+  <main class="wrap">
+    <div class="controls">
+      <div class="field tzfield">
+        <label for="tz">Time zone</label>
+        <select id="tz"></select>
       </div>
-      <div class="booklayout">
-        <section class="card calcard">
-          <div class="calhead"><button id="prev" aria-label="Previous month">‹</button>
-            <span class="ml" id="ml"></span><button id="next" aria-label="Next month">›</button></div>
-          <div class="cal" id="cal"></div>
-        </section>
-        <section class="card timecard"><div class="timescol" id="times"></div></section>
-      </div>
+    </div>
+    <div class="booklayout">
+      <section class="calcard">
+        <div class="calhead"><span class="ml" id="ml" aria-live="polite"></span><button id="prev" type="button" aria-label="Previous month">‹</button><button id="next" type="button" aria-label="Next month">›</button></div>
+        <div class="cal" id="cal"></div>
+      </section>
+      <section class="timecard" id="times"></section>
     </div>
     <div id="status"></div>
     ${cfg.footer ?? ''}
-  </div>
+  </main>
 
   <div id="modal" class="modal" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle">
-      <button class="x" id="x" aria-label="Close">×</button>
+      <button class="x" id="x" type="button" aria-label="Close">×</button>
       <div class="sheet-scroll">
       <div id="book-body">
-      <div class="mhead" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/><path d="m9 14 2 2 4-4"/></svg>
-      </div>
-      <h3 id="mtitle">You're all set</h3>
-      <p class="msub">Add it to your calendar</p>
-      <p class="mwhen" id="mwhen"></p>
-      <label class="msubj-l" for="m-subject">Subject</label>
-      <input class="msubj" id="m-subject" type="text" placeholder="Meeting" />
-      <div class="cal-row" id="cal-row"></div>
-      <p class="mfoot">Opens in your calendar app — nothing is sent to anyone.</p>
-      ${cfg.scheduling?.enabled ? `
-      <div class="req" id="req">
-        <h4>Or have me put it on the calendar</h4>
-        <p class="rsub">I'll create the event and email you an invite.</p>
-        <label for="r-email">Your email</label>
-        <input type="email" id="r-email" autocomplete="email" placeholder="you@example.com" />
-        <label for="r-name">Your name (optional)</label>
-        <input type="text" id="r-name" autocomplete="name" />
-        <label>Meeting</label>
-        <div class="mtg">
-          <label><input type="radio" name="mtg" value="teams" checked /> Teams</label>
-          ${cfg.scheduling.zoom ? '<label><input type="radio" name="mtg" value="zoom" /> Zoom</label>' : ''}
-          ${cfg.scheduling.phone ? '<label><input type="radio" name="mtg" value="phone" /> Phone</label>' : ''}
-          <label><input type="radio" name="mtg" value="none" /> No link</label>
-        </div>
-        ${cfg.scheduling.phone ? `
-        <div id="r-phone-wrap" hidden>
-          <label for="r-phone">Your phone (optional)</label>
-          <input type="tel" id="r-phone" autocomplete="tel" placeholder="+1 555 123 4567" />
-          <p class="rphone-note">I'll call you at the number you give, or reach me at <b>${escapeHtml(cfg.scheduling.phone)}</b>.</p>
-        </div>` : ''}
-        <input class="hp" type="text" id="r-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        ${cfg.scheduling.turnstileSiteKey
-          ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(cfg.scheduling.turnstileSiteKey)}"></div>`
-          : ''}
-        <button class="btn btn-primary full" id="r-send" type="button">Send booking request</button>
-        <p class="rstatus" id="r-status"></p>
-      </div>` : ''}
+        <h3 id="mtitle">${cfg.scheduling?.enabled ? 'Your details' : 'Add it to your calendar'}</h3>
+        <p class="mwhen" id="mwhen"></p>
+        ${cfg.scheduling?.enabled ? `
+        <div id="req">
+          <label class="fl"><span>Your email</span><input type="email" id="r-email" autocomplete="email" placeholder="you@example.com" /></label>
+          <label class="fl"><span>Your name (optional)</span><input type="text" id="r-name" autocomplete="name" /></label>
+          ${SUBJECT_FIELD}
+          <fieldset class="mtg"><legend>How should we meet?</legend><div>
+            <label><input type="radio" name="mtg" value="teams" checked /> Teams</label>
+            ${cfg.scheduling.zoom ? '<label><input type="radio" name="mtg" value="zoom" /> Zoom</label>' : ''}
+            ${cfg.scheduling.phone ? '<label><input type="radio" name="mtg" value="phone" /> Phone</label>' : ''}
+            <label><input type="radio" name="mtg" value="none" /> No link</label>
+          </div></fieldset>
+          ${cfg.scheduling.phone ? `
+          <div id="r-phone-wrap" hidden>
+            <label class="fl"><span>Your phone (optional)</span><input type="tel" id="r-phone" autocomplete="tel" placeholder="+1 555 123 4567" /></label>
+            <p class="rphone-note">I'll call the number you give, or you can call me at <span style="white-space:nowrap">${escapeHtml(cfg.scheduling.phone)}</span>.</p>
+          </div>` : ''}
+          <input class="hp" type="text" id="r-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          ${cfg.scheduling.turnstileSiteKey
+            ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(cfg.scheduling.turnstileSiteKey)}"></div>`
+            : ''}
+          <button class="btn btn-primary full" id="r-send" type="button">Book this time</button>
+          <p class="rstatus" id="r-status" role="status"></p>
+        </div>` : `
+        ${SUBJECT_FIELD}
+        <div class="cal-row" id="cal-row"></div>
+        <p class="msub" style="margin:1rem 0 0">Save the event in your calendar app to send the invitation.</p>`}
       </div>
       ${cfg.scheduling?.enabled ? `
       <div id="confirmed" hidden>
-        <div class="mhead okmark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
-        </div>
-        <h3>You're booked!</h3>
+        <h3 id="c-title" tabindex="-1">You're booked!</h3>
         <p class="mwhen" id="c-when"></p>
-        <p class="msub">We emailed an invite to <b id="c-email"></b>.</p>
+        <p class="msub">We emailed an invite to <b id="c-email"></b>. You can also add it to your calendar:</p>
+        <div class="cal-row" id="cal-row"></div>
         <button class="btn btn-primary full" id="c-done" type="button">Done</button>
       </div>` : ''}
       </div>
@@ -171,12 +156,13 @@ const outlookComposeUrl = ${outlookComposeUrl.toString()};
 const icsContent = ${icsContent.toString()};
 
 const $ = (id) => document.getElementById(id);
-const tzSel=$('tz'), titleEl=$('title'), statusEl=$('status'), modal=$('modal');
+const tzSel=$('tz'), statusEl=$('status'), modal=$('modal');
+const schedules = !!(CFG.scheduling && CFG.scheduling.enabled);
 let cache=[], icsUrl=null, currentSlot=null;
 
 // Surface any uncaught error on the page itself, so a silent failure becomes
 // visible ("nothing happens" -> a readable message) without needing DevTools.
-function showErr(msg){ if (statusEl){ statusEl.style.color='#dc2626'; statusEl.textContent='⚠ '+msg; } }
+function showErr(msg){ if (statusEl){ statusEl.style.color='var(--err)'; statusEl.textContent=msg; } }
 window.addEventListener('error', (e)=> showErr((e && e.message) || 'Unexpected error'));
 window.addEventListener('unhandledrejection', (e)=> showErr((e && e.reason && e.reason.message) || 'Unexpected error'));
 
@@ -185,37 +171,38 @@ buildTzPicker(tzSel, CFG.fallbackTz);
 const params = new URLSearchParams(location.search);
 const tzParam = params.get('tz');
 if (tzParam && [...tzSel.options].some((o)=>o.value===tzParam)) tzSel.value = tzParam;
-titleEl.value = CFG.title || 'Meeting';
-// Editing the subject in the modal re-targets the calendar links live.
-if ($('m-subject')) $('m-subject').addEventListener('input', renderCalRow);
+$('m-subject').value = CFG.title || 'Meeting';
+// Without "book it for me", editing the subject re-targets the calendar links live.
+if (!schedules) $('m-subject').addEventListener('input', ()=>renderCalRow(currentSlot, CFG.owner));
 
 const fmtTime = (s, tz) => new Date(s).toLocaleTimeString([], { hour:'numeric', minute:'2-digit', timeZone: tz });
 const fmtDayLabel = (s, tz) => new Date(s).toLocaleDateString([], { weekday:'long', month:'long', day:'numeric', timeZone: tz });
 
 function linkBtn(text, href, opts) {
-  const a=document.createElement('a'); a.className='btn '+(opts.cls||'btn-ghost'); a.href=href;
+  const a=document.createElement('a'); a.className='btn'; a.href=href;
   if (opts.icon) { const i=document.createElement('span'); i.className='ico'; i.innerHTML=opts.icon; a.appendChild(i); }
   a.appendChild(document.createTextNode(text));
   if (opts.download) a.download='booking.ics'; else { a.target='_blank'; a.rel='noopener'; }
-  if (opts.full) a.classList.add('full');
   return a;
 }
 // Simple brand-ish glyphs for the calendar choices (kept inline; no external assets).
 const ICON_GOOGLE = '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M22 12.2c0-.7-.06-1.4-.18-2.06H12v3.9h5.6a4.8 4.8 0 0 1-2.08 3.15v2.6h3.36C20.84 18 22 15.4 22 12.2z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.63-2.43l-3.36-2.6c-.93.62-2.12.98-3.27.98-2.52 0-4.65-1.7-5.42-3.98H3.1v2.5A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.58 13.37a6 6 0 0 1 0-3.83v-2.5H3.1a10 10 0 0 0 0 8.83l3.48-2.5z"/><path fill="#EA4335" d="M12 6.06c1.47 0 2.78.5 3.82 1.5l2.86-2.86A10 10 0 0 0 3.1 7.04l3.48 2.5C7.35 7.27 9.48 6.06 12 6.06z"/></svg>';
 const ICON_OUTLOOK = '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#0A66C2" d="M14 4.5h6.2c.44 0 .8.36.8.8v13.4c0 .44-.36.8-.8.8H14V4.5z"/><path fill="#0A66C2" opacity=".5" d="M14 7.8l7 4v-.7l-7-4z"/><path fill="#1A73E8" d="M2 6.2 12.5 4.3c.3-.05.5.16.5.46v14.48c0 .3-.2.51-.5.46L2 17.8V6.2z"/><path fill="#fff" d="M7.3 9.1c-1.7 0-2.7 1.3-2.7 3 0 1.7 1 2.95 2.66 2.95 1.7 0 2.7-1.27 2.7-3.02C9.96 10.3 8.98 9.1 7.3 9.1zm-.02 1.3c.83 0 1.3.7 1.3 1.68 0 1-.47 1.68-1.3 1.68-.8 0-1.3-.7-1.3-1.7 0-.97.5-1.66 1.3-1.66z"/></svg>';
-const ICON_ICS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>';
+const ICON_ICS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>';
 
-// Build (or rebuild) the three calendar links from the modal's editable subject,
-// so changing the subject updates the Google/Outlook/.ics targets live.
-function renderCalRow() {
-  if (!currentSlot) return;
-  const subj = (($('m-subject') && $('m-subject').value.trim()) || CFG.title || 'Meeting');
-  const cfg = { owner: CFG.owner, title: subj };
+function subject() { return $('m-subject').value.trim() || CFG.title || 'Meeting'; }
+
+// Build (or rebuild) the three calendar links. guest is the owner when the
+// visitor's own event is the invitation, and '' after a booking, when the owner
+// already has the event and a second invitation would duplicate it.
+function renderCalRow(slot, guest) {
+  if (!slot) return;
+  const cfg = { owner: guest, title: subject() };
   if (icsUrl) URL.revokeObjectURL(icsUrl);
-  icsUrl = URL.createObjectURL(new Blob([icsContent(currentSlot, cfg)], { type:'text/calendar;charset=utf-8' }));
+  icsUrl = URL.createObjectURL(new Blob([icsContent(slot, cfg)], { type:'text/calendar;charset=utf-8' }));
   const cr = $('cal-row'); cr.innerHTML='';
-  cr.appendChild(linkBtn('Google', googleCalendarUrl(currentSlot, cfg), { icon: ICON_GOOGLE }));
-  cr.appendChild(linkBtn('Outlook', outlookComposeUrl(currentSlot, cfg, CFG.flavor), { icon: ICON_OUTLOOK }));
+  cr.appendChild(linkBtn('Google', googleCalendarUrl(slot, cfg), { icon: ICON_GOOGLE }));
+  cr.appendChild(linkBtn('Outlook', outlookComposeUrl(slot, cfg, CFG.flavor), { icon: ICON_OUTLOOK }));
   cr.appendChild(linkBtn('Apple', icsUrl, { download:true, icon: ICON_ICS }));
 }
 
@@ -228,10 +215,8 @@ function syncPhoneField() {
 function openModal(s, tz) {
  try {
   currentSlot = s;
-  const subject = (titleEl && titleEl.value) || CFG.title || 'Meeting';
-  const ms = $('m-subject'); if (ms) ms.value = subject;
-  $('mwhen').textContent = fmtDayLabel(s.start, tz) + ' · ' + fmtTime(s.start, tz) + '–' + fmtTime(s.end, tz) + ' (' + tz + ')';
-  renderCalRow();
+  $('mwhen').textContent = fmtDayLabel(s.start, tz) + ' · ' + fmtTime(s.start, tz) + '–' + fmtTime(s.end, tz) + ' (' + tz.replace(/_/g,' ') + ')';
+  if (!schedules) renderCalRow(s, CFG.owner);
 
   // Force visibility explicitly — don't rely solely on the [hidden] attribute /
   // CSS, which is the kind of thing that can silently no-op in some setups.
@@ -241,7 +226,7 @@ function openModal(s, tz) {
   const sc = modal.querySelector('.sheet-scroll'); if (sc) sc.scrollTop = 0;
   statusEl.textContent = '';
   // Reset the "book it for me" form + a fresh Turnstile token for each slot.
-  if (CFG.scheduling && CFG.scheduling.enabled) {
+  if (schedules) {
     const rs = $('r-status'); if (rs) rs.textContent = '';
     const bb = $('book-body'), cf = $('confirmed'); if (bb) bb.hidden = false; if (cf) cf.hidden = true;
     syncPhoneField(); // the meeting choice carries over between slots
@@ -254,7 +239,7 @@ $('x').addEventListener('click', closeModal);
 modal.addEventListener('click', (e)=>{ if (e.target===modal) closeModal(); });
 
 // "Book it for me" → POST /book (the server creates the event + emails the invite).
-if (CFG.scheduling && CFG.scheduling.enabled) {
+if (schedules) {
   const sendBtn = $('r-send');
   document.querySelectorAll('input[name=mtg]').forEach((r)=> r.addEventListener('change', syncPhoneField));
   sendBtn.addEventListener('click', async ()=>{
@@ -278,7 +263,7 @@ if (CFG.scheduling && CFG.scheduling.enabled) {
         body: JSON.stringify({
           start: slot.start, end: slot.end, email,
           name: ($('r-name').value||'').trim(),
-          subject: (($('m-subject') && $('m-subject').value.trim()) || titleEl.value || CFG.title || 'Meeting'),
+          subject: subject(),
           meeting, phone: ($('r-phone') ? $('r-phone').value.trim() : ''),
           company: ($('r-hp').value||''), turnstile,
         }),
@@ -290,6 +275,8 @@ if (CFG.scheduling && CFG.scheduling.enabled) {
         $('c-email').textContent = email;
         $('book-body').hidden = true;
         $('confirmed').hidden = false;
+        renderCalRow(slot, '');
+        $('c-title').focus();
         dropSlot(slot);
       } else {
         st.className='rstatus err'; st.textContent=(data && data.error) || 'Could not book. Try again.';
@@ -318,7 +305,7 @@ const fromParam = atParam && !isNaN(Date.parse(atParam))
 const picker = createPicker({
   calEl:$('cal'), timesEl:$('times'), monthLabelEl:$('ml'), prevEl:$('prev'), nextEl:$('next'),
   getTz: ()=>tzSel.value, getSlots: ()=>cache,
-  onTime: (s, tz)=>{ statusEl.style.color=''; statusEl.textContent='Opening booking options…'; openModal(s, tz); },
+  onTime: (s, tz)=>{ statusEl.style.color=''; openModal(s, tz); },
   initialDate: fromParam,
 });
 

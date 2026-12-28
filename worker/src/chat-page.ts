@@ -8,12 +8,12 @@ import {
   CHAT_WIDGET_CSS,
   CHAT_WIDGET_JS,
   SHARED_CSS,
-  THEME_BTN,
   THEME_HEAD,
   THEME_JS,
   TURNSTILE_HEAD,
   chatWidgetMarkup,
   escapeHtml,
+  siteHeader,
 } from './availability-page';
 
 export interface ChatPageCfg {
@@ -36,28 +36,23 @@ ${THEME_HEAD}
 <meta name="robots" content="noindex" />
 <title>${escapeHtml(cfg.heading)}</title>
 <style>${SHARED_CSS}${CHAT_WIDGET_CSS}
-  .chatwrap { max-width:640px; }
   .chatwrap .chat-thread { min-height:18rem; max-height:60vh; }
 </style>
 ${cfg.turnstileSiteKey ? TURNSTILE_HEAD : ''}
 </head>
 <body>
-  <header class="hero">
-    <nav class="topnav">
-      <a href="${escapeHtml(cfg.homeHref ?? '/')}">⌂ Home</a>
-      ${cfg.bookHref ? `<a href="${escapeHtml(cfg.bookHref)}">📅 Booking page</a>` : ''}
-      <span class="spacer"></span>
-      ${THEME_BTN}
-    </nav>
-    <h1>${escapeHtml(cfg.heading)}</h1>
-    <p>Tell me what you need and I'll find a time.</p>
-  </header>
-  <div class="wrap chatwrap">
-    <div class="panel chatbox">
+  ${siteHeader({
+    homeHref: escapeHtml(cfg.homeHref ?? '/'),
+    links: cfg.bookHref ? `<a href="${escapeHtml(cfg.bookHref)}">Booking page</a>` : '',
+    title: escapeHtml(cfg.heading),
+    sub: "Tell me what you need and I'll find a time.",
+  })}
+  <main class="wrap chatwrap">
+    <div class="chatbox">
       ${chatWidgetMarkup(cfg.turnstileSiteKey)}
     </div>
     ${cfg.footer ?? ''}
-  </div>
+  </main>
 <script>
 ${THEME_JS}
 const CFG = ${cfgJson};

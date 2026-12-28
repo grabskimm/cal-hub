@@ -7,7 +7,7 @@
  * provider is configured the form falls back to a plain mailto: link, so the
  * page is always useful and my-calendly keeps working with zero backend secrets.
  */
-import { escapeHtml, SHARED_CSS, THEME_BTN, THEME_HEAD, THEME_JS } from './availability-page';
+import { escapeHtml, SHARED_CSS, siteHeader, THEME_HEAD, THEME_JS } from './availability-page';
 
 export interface ContactEnv {
   CONTACT_TO?: string; // mailbox that receives notes
@@ -105,26 +105,23 @@ ${THEME_HEAD}
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${escapeHtml(cfg.heading)}</title>
 <style>${SHARED_CSS}
-  .form { display:flex; flex-direction:column; gap:.9rem; }
-  .form label { font-size:.7rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
-  .form input, .form textarea { width:100%; padding:.7rem .8rem; font:inherit; color:var(--ink);
-    border:1px solid var(--line); border-radius:11px; background:var(--field); }
-  .form input:focus, .form textarea:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 4px var(--ring); }
-  .form textarea { min-height:8rem; resize:vertical; }
+  .form { display:flex; flex-direction:column; gap:1rem; max-width:34rem; }
+  .form label { display:block; margin-bottom:.3rem; font-size:.95rem; }
+  .form textarea { display:block; min-height:9rem; resize:vertical; }
   .hp { position:absolute; left:-9999px; }
-  .note { color:var(--muted); font-size:.85rem; margin:.2rem 0 0; }
-  .ok { color:var(--ok); font-weight:700; }
-  .err { color:#dc2626; font-weight:700; }
+  .note { margin:0; color:var(--muted); }
+  .note:empty { display:none; }
+  .note.ok { color:var(--ok); }
+  .note.err { color:var(--err); }
 </style>
 </head>
 <body>
-  <header class="hero">
-    <nav class="topnav"><a href="${escapeHtml(cfg.homeHref ?? '/')}">⌂ Home</a><span class="spacer"></span>${THEME_BTN}</nav>
-    <h1>${escapeHtml(cfg.heading)}</h1>
-    <p>Drop a note and it lands straight in my inbox.</p>
-  </header>
-  <div class="wrap">
-    <div class="panel">
+  ${siteHeader({
+    homeHref: escapeHtml(cfg.homeHref ?? '/'),
+    title: escapeHtml(cfg.heading),
+    sub: 'Your note goes straight to my inbox.',
+  })}
+  <main class="wrap">
       <form class="form" id="form" autocomplete="on">
         <div><label for="name">Your name</label><input type="text" id="name" name="name" /></div>
         <div><label for="email">Your email</label><input type="email" id="email" name="email" required /></div>
@@ -133,9 +130,8 @@ ${THEME_HEAD}
         <button class="btn btn-primary" id="send" type="submit">Send message</button>
         <p class="note" id="status"></p>
       </form>
-    </div>
     ${cfg.footer ?? ''}
-  </div>
+  </main>
 <script>
 ${THEME_JS}
 const CFG = ${cfgJson};

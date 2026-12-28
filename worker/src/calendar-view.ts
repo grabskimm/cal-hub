@@ -7,7 +7,7 @@
  * The pure helpers (tzParts, labelColor) are self-contained so they can be unit
  * tested AND embedded verbatim into the page via `.toString()`.
  */
-import { SHARED_CSS, THEME_BTN, THEME_HEAD, THEME_JS, TZ_PICKER_JS } from './availability-page';
+import { SHARED_CSS, siteHeader, THEME_HEAD, THEME_JS, TZ_PICKER_JS } from './availability-page';
 import { RUN_CSRF_HEADER, RUN_CSRF_VALUE } from './admin-auth';
 import { outlookComposeUrl } from './calendar-links';
 
@@ -96,7 +96,7 @@ if (runBtn) {
         // under the word "Synced".
         const [refreshed] = await Promise.all([load({ silent: true }), loadNotifications()]);
         statusEl.textContent = refreshed
-          ? 'Synced. ' + events.length + ' busy block(s).'
+          ? 'Synced. ' + blockCount()
           : 'Synced \u2014 but the view could not refresh. Reload the page.';
       }
     } catch (e) {
@@ -124,203 +124,160 @@ ${THEME_HEAD}
 <meta name="robots" content="noindex" />
 <title>${cfg.title}</title>
 <style>${SHARED_CSS}
-  .calwrap { max-width:1100px; }
-  .toolbar { display:flex; flex-wrap:wrap; gap:.6rem; align-items:flex-end; }
-  .nav button { font:inherit; padding:.5rem .8rem; border:1px solid var(--line); background:var(--field);
-    border-radius:9px; cursor:pointer; }
-  .nav button:hover { background:var(--hover); }
-  .viewseg { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
-  .viewseg button { font:inherit; padding:.5rem .9rem; border:0; border-left:1px solid var(--line);
-    background:var(--field); cursor:pointer; }
-  .viewseg button:first-child { border-left:0; }
-  .viewseg button.active { background:var(--brand); color:#fff; }
-  #period { font-weight:700; margin:.7rem .2rem 0; }
+  .site, .intro, .wrap { max-width:1100px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:1rem; align-items:flex-end; }
+  .nav { display:flex; gap:.4rem; }
+  .viewseg { display:inline-flex; gap:.25rem; padding:.25rem; border:1px solid var(--edge); border-radius:var(--radius); }
+  .viewseg button { min-height:2.4rem; padding:0 .9rem; border:0; border-radius:7px; background:none; font-weight:500; cursor:pointer; }
+  .viewseg button:hover { background:var(--hover); }
+  .viewseg button.active { background:var(--brand); color:var(--onbrand); }
+  #period { font-weight:600; font-size:1.15rem; margin-top:1.25rem; }
   /* "now" line across today's column, positioned in the viewer's timezone */
-  .nowline { position:absolute; left:0; right:0; height:0; border-top:2px solid #ef4444; z-index:6; pointer-events:none; }
-  .nowline::before { content:''; position:absolute; left:-3px; top:-4px; width:7px; height:7px; border-radius:50%; background:#ef4444; }
-  /* month grid. NOTE: an explicit display rule overrides the [hidden] attribute,
-     so the view switcher's hidden=true would NOT hide these without these
-     overrides — otherwise week/month stack on top of each other. */
-  .scroll[hidden], .month[hidden] { display:none !important; }
+  .nowline { position:absolute; left:0; right:0; height:0; border-top:2px solid var(--err); z-index:6; pointer-events:none; }
+  .nowline::before { content:''; position:absolute; left:-3px; top:-4px; width:7px; height:7px; border-radius:50%; background:var(--err); }
   .month { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border:1px solid var(--line);
-    border-radius:12px; overflow:hidden; background:var(--card); margin-top:.8rem; }
-  .month .dow { background:var(--card2); border-bottom:1px solid var(--line); padding:.4rem; text-align:center;
-    font-size:.72rem; font-weight:600; color:var(--muted); }
+    border-radius:var(--radius); overflow:hidden; margin-top:.8rem; }
+  .month .dow { border-bottom:1px solid var(--line); padding:.4rem 0; text-align:center; font-size:.875rem; color:var(--muted); }
   .month .cell { min-height:6.4rem; border-right:1px solid var(--line); border-bottom:1px solid var(--line);
     padding:.3rem; cursor:pointer; overflow:hidden; }
   .month .cell:hover { background:var(--hover); }
-  .month .cell.off { background:var(--card2); }
-  .month .cell.off .dn { color:var(--muted); }
-  .month .cell.today .dn { background:var(--brand); color:#fff; }
-  .month .dn { display:inline-flex; align-items:center; justify-content:center; min-width:1.4rem; height:1.4rem;
-    border-radius:50%; font-size:.74rem; font-weight:600; }
-  .month .mev { margin-top:2px; font-size:.64rem; color:#fff; border-radius:4px; padding:1px 4px;
+  .month .cell.off .dn { color:var(--off); }
+  .month .cell.today .dn { background:var(--brand); color:var(--onbrand); }
+  .month .dn { display:inline-grid; place-items:center; min-width:1.6rem; height:1.6rem; border-radius:50%; font-size:.875rem; }
+  .month .mev { margin-top:3px; font-size:.8rem; line-height:1.35; border-radius:4px; padding:1px 5px;
+    background:color-mix(in srgb, var(--e) 18%, var(--bg)); color:color-mix(in srgb, var(--e) 50%, var(--ink));
     overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-  .month .more { font-size:.62rem; color:var(--muted); margin-top:1px; }
+  .month .more { font-size:.8rem; color:var(--muted); margin-top:2px; }
   /* drag-to-select (Day view) -> block time in Outlook */
   .colbody.selectable { cursor:crosshair; }
-  .selrange { position:absolute; left:2px; right:2px; background:rgba(99,102,241,.22);
+  .selrange { position:absolute; left:2px; right:2px; background:var(--ring);
     border:1.5px solid var(--brand); border-radius:6px; z-index:7; pointer-events:none; }
   /* first-tap start marker (touch) */
   .seltap { position:absolute; left:2px; right:2px; height:0; border-top:2px dashed var(--brand);
     z-index:7; pointer-events:none; }
-  .seltap::before { content:'start'; position:absolute; left:4px; top:-1.05rem; font-size:.6rem; font-weight:800;
-    color:#fff; background:var(--brand); padding:0 .35rem; border-radius:5px; }
-  .selpop { position:fixed; inset:0; background:rgba(11,16,32,.45); display:flex; align-items:center;
-    justify-content:center; padding:1rem; z-index:60; animation:fade .15s ease; }
-  .selpop[hidden] { display:none !important; }
-  .selpop-card { background:var(--card); border-radius:18px; max-width:23rem; width:100%; padding:1.3rem 1.3rem 1.1rem;
-    box-shadow:0 30px 80px rgba(2,6,23,.35); position:relative; }
-  .selpop-card .x { position:absolute; top:.5rem; right:.65rem; border:0; background:transparent; font-size:1.3rem;
-    color:var(--muted); cursor:pointer; line-height:1; }
-  .selpop-h { font-weight:800; font-size:1.05rem; margin-bottom:.2rem; }
-  .selpop-when { color:var(--muted); font-size:.9rem; margin-bottom:.85rem; }
-  .selpop-card input { width:100%; padding:.6rem .7rem; font:inherit; color:var(--ink); background:var(--field); border:1px solid var(--line);
-    border-radius:11px; margin-bottom:.95rem; }
-  .selpop-card input:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 4px var(--ring); }
+  .seltap::before { content:'Start'; position:absolute; left:4px; top:-1.4rem; font-size:.8rem;
+    color:var(--onbrand); background:var(--brand); padding:0 .4rem; border-radius:5px; }
+  .selpop { position:fixed; inset:0; background:var(--veil); display:flex; align-items:center;
+    justify-content:center; padding:1rem; z-index:60; }
+  .selpop-card { background:var(--bg); border-radius:16px; max-width:25rem; width:100%; padding:1.25rem; position:relative; }
+  .selpop-card .x { position:absolute; top:.5rem; right:.5rem; width:2.75rem; height:2.75rem; border:0; background:none;
+    font-size:1.5rem; color:var(--muted); cursor:pointer; line-height:1; }
+  .selpop-h { font-weight:600; font-size:1.2rem; margin:0 2.5rem .3rem 0; }
+  .selpop-when { color:var(--muted); margin-bottom:.9rem; }
+  .selpop-card input { margin-bottom:1rem; }
   .selpop-actions { display:flex; gap:.5rem; justify-content:flex-end; }
-  .selpop-web { display:block; text-align:center; margin-top:.7rem; font-size:.78rem;
-    color:var(--muted); text-decoration:underline; }
-  .selpop-web:hover { color:var(--ink); }
-  .btn-ghost2, .btn-primary2 { font:inherit; font-weight:700; border-radius:10px; padding:.55rem .95rem;
-    cursor:pointer; text-decoration:none; }
-  .btn-ghost2 { background:var(--field); color:var(--ink); border:1px solid var(--line); }
-  .btn-ghost2:hover { background:var(--hover); }
-  .btn-primary2 { background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; border:0;
-    display:inline-flex; align-items:center; }
-  .btn-primary2:hover { filter:brightness(1.06); }
-  @keyframes fade { from{opacity:0} to{opacity:1} }
-  /* "Refresh now" — a topnav pill that forces a merge (POST /run). */
-  .runsync { font:inherit; color:#fff; font-weight:700; font-size:.84rem; border:0; cursor:pointer;
-    background:rgba(255,255,255,.16); padding:.42rem .8rem; border-radius:99px; backdrop-filter:blur(4px);
-    white-space:nowrap; opacity:.94; display:inline-flex; align-items:center; gap:.35rem; }
-  .runsync:hover:not(:disabled) { opacity:1; background:rgba(255,255,255,.28); }
+  .selpop-web { display:block; text-align:center; margin-top:.9rem; font-size:.95rem; }
+  /* "Refresh now" forces a merge (POST /run). Only the glyph spins. */
   .runsync:disabled { cursor:progress; opacity:.65; }
-  /* Spin the GLYPH only: rotating the pill itself would sweep the whole button
-     end over end across its neighbours for the length of a merge. */
   .runsync .g { display:inline-block; line-height:1; }
   .runsync .g.spin { animation:runspin 1.1s linear infinite; }
   @keyframes runspin { to { transform:rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .runsync .g.spin { animation:none; } }
 
   /* "new events" notifications */
-  .notify { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--brand);
-    border-radius:12px; box-shadow:var(--shadow); padding:.9rem 1rem; margin-top:1rem; }
-  .notify-head { display:flex; align-items:center; gap:.5rem; font-weight:800; font-size:.95rem; }
-  .notify-head .count { background:var(--brand); color:#fff; border-radius:99px; padding:.04rem .5rem; font-size:.74rem; }
-  .notify-head .dismiss-all { margin-left:auto; font:inherit; font-size:.8rem; border:0; background:transparent;
-    color:var(--muted); cursor:pointer; text-decoration:underline; }
-  .notify-head .dismiss-all:hover { color:var(--ink); }
-  .notify-list { list-style:none; margin:.65rem 0 0; padding:0; display:flex; flex-direction:column; gap:.4rem; }
-  .notify-item { display:flex; align-items:center; gap:.6rem; font-size:.85rem; padding:.45rem .55rem;
-    border:1px solid var(--line); border-radius:9px; background:var(--card2); }
-  .notify-item .sw { width:.7rem; height:.7rem; border-radius:3px; flex:0 0 auto; }
-  .notify-item .src { font-weight:700; }
+  .notify { border:1px solid var(--line); border-radius:var(--radius); padding:.6rem 1rem; margin-top:1.25rem; }
+  .notify-head { display:flex; align-items:center; gap:.5rem; font-weight:600; }
+  .notify-head .count { color:var(--muted); font-weight:400; }
+  .notify-head .dismiss-all { margin-left:auto; min-height:2.75rem; border:0; background:none; color:var(--brand);
+    font-weight:500; cursor:pointer; }
+  .notify-list { list-style:none; margin:0; padding:0; }
+  .notify-item { display:flex; align-items:center; gap:.6rem; border-top:1px solid var(--line); font-size:.95rem; }
+  .notify-item .sw, .legend .sw { width:.75rem; height:.75rem; border-radius:3px; flex:none; }
+  .notify-item .src { font-weight:500; }
   .notify-item .when { color:var(--muted); }
-  .notify-item .x { margin-left:auto; border:0; background:transparent; color:var(--muted); cursor:pointer;
-    font-size:1.15rem; line-height:1; padding:0 .25rem; }
-  .notify-item .x:hover { color:var(--ink); }
-  .legend { display:flex; flex-wrap:wrap; gap:.6rem; margin:.8rem .2rem 0; font-size:.8rem; color:var(--muted); }
-  .legend .k { display:inline-flex; align-items:center; gap:.35rem; }
-  .legend .sw { width:.8rem; height:.8rem; border-radius:3px; display:inline-block; }
-  /* meeting-hours dashboard stats */
-  .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; margin:.9rem .2rem 0; }
-  .stats .stat { border:1px solid var(--line); border-radius:12px; padding:.7rem .8rem; background:var(--card); }
-  .stats .stat.active { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
-  .stats .stat .lbl { font-size:.62rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
-  .stats .stat .val { font-size:1.5rem; font-weight:800; line-height:1.15; margin-top:.15rem; }
-  .stats .stat .val .u { font-size:.85rem; font-weight:700; color:var(--muted); margin-left:1px; }
-  .stats .stat .sub { font-size:.72rem; color:var(--muted); margin-top:.1rem; }
-  @media (max-width:520px){ .stats .stat .val { font-size:1.25rem; } }
+  .notify-item .x { margin:0 -.7rem 0 auto; width:2.75rem; height:2.75rem; border:0; background:none; color:var(--muted);
+    cursor:pointer; font-size:1.3rem; line-height:1; }
+  .legend { display:flex; flex-wrap:wrap; gap:.4rem 1rem; margin-top:.9rem; font-size:.9rem; color:var(--muted); }
+  .legend .k { display:inline-flex; align-items:center; gap:.4rem; }
+  /* booked-hours stats */
+  .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:.6rem; }
+  .stats .stat { padding:0 .9rem; border-left:1px solid var(--line); }
+  .stats .stat:first-child { padding-left:0; border-left:0; }
+  .stats .stat .lbl, .stats .stat .sub { font-size:.875rem; color:var(--muted); }
+  .stats .stat .val { font-size:1.6rem; font-weight:600; line-height:1.2; }
+  .stats .stat.active .val { color:var(--brand); }
+  .stats .stat .val .u { font-size:1rem; font-weight:400; margin-left:2px; }
   /* grid-template-columns + min-width are set per-view in JS (renderTimeGrid):
      week fits the width (no floor), day keeps roomier columns. */
-  .grid { display:grid; grid-template-columns: 3.2rem repeat(7, minmax(0, 1fr)); border:1px solid var(--line);
-    border-radius:12px; overflow:hidden; background:var(--card); margin-top:.8rem; }
-  .grid .head { background:var(--card2); border-bottom:1px solid var(--line); padding:.4rem .25rem; text-align:center;
-    font-size:.78rem; font-weight:600; overflow:hidden; }
-  .grid .head.today { color:var(--brand); }
-  /* compact two-line week header (weekday over day number) */
-  .grid .head .wd { display:block; font-size:.66rem; line-height:1.1; color:var(--muted); }
-  .grid .head.today .wd { color:var(--brand); }
-  .grid .head .dn2 { display:block; font-size:.82rem; font-weight:800; line-height:1.15; }
-  /* Fit-to-width on small screens: shrink fonts only (row heights stay 44px so
-     event positions stay aligned). */
-  @media (max-width:620px){
-    .grid .head { font-size:.62rem; padding:.3rem .1rem; }
-    .grid .head .wd { font-size:.56rem; } .grid .head .dn2 { font-size:.72rem; }
-    .gutcell { font-size:.55rem; padding-right:.15rem; }
-    .ev { font-size:.58rem; padding:1px 3px; }
-  }
-  .gutcell { border-bottom:1px dashed var(--line); height:44px; font-size:.66rem; color:var(--muted);
-    text-align:right; padding-right:.3rem; }
-  .scroll { max-height:70vh; overflow:auto; -webkit-overflow-scrolling:touch; border-radius:12px; }
-  .hint { color:var(--muted); font-size:.75rem; margin:.4rem .2rem 0; }
+  .grid { display:grid; }
+  .grid .head { position:sticky; top:0; z-index:8; background:var(--bg); border-bottom:1px solid var(--line); padding:.4rem .1rem;
+    text-align:center; overflow:hidden; }
+  .grid .head .wd { display:block; font-size:.875rem; line-height:1.2; color:var(--muted); }
+  .grid .head .dn2 { display:block; font-size:1.1rem; font-weight:600; line-height:1.3; }
+  .grid .head.today .wd, .grid .head.today .dn2 { color:var(--brand); }
+  .grid .head.open { cursor:pointer; }
+  .gutcell { height:44px; font-size:.8rem; color:var(--muted); text-align:right; padding-right:.5rem; white-space:nowrap; }
+  .scroll { max-height:70vh; overflow:auto; -webkit-overflow-scrolling:touch; margin-top:.8rem; border:1px solid var(--line); border-radius:var(--radius); }
+  .hint { color:var(--muted); font-size:.9rem; margin:.6rem 0 0; }
   .colbody { position:relative; border-left:1px solid var(--line); }
-  .hourline { height:44px; border-bottom:1px dashed var(--line); }
-  .ev { position:absolute; left:2px; right:2px; border-radius:6px; color:#fff; padding:2px 5px;
-    font-size:.7rem; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.15); }
-  .ev b { font-weight:700; }
-  .ev.tent { opacity:.7; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 6px, transparent 6px 12px); }
+  .hourline { height:44px; border-bottom:1px solid var(--line); }
+  /* Tinted blocks with dark text. A label that does not fit ends in an ellipsis. */
+  .ev { position:absolute; border-radius:5px; padding:1px 6px; font-size:.85rem; line-height:1.3; overflow:hidden;
+    background:color-mix(in srgb, var(--e) 20%, var(--bg)); color:color-mix(in srgb, var(--e) 50%, var(--ink)); }
+  .ev b, .ev span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ev b { font-weight:600; }
+  .ev.short span { display:none; }
+  .ev.short { line-height:1.1; }
+  .ev.tent { background:color-mix(in srgb, var(--e) 8%, var(--bg)); border:1px dashed color-mix(in srgb, var(--e) 70%, var(--bg)); }
+  @media (max-width:620px){
+    .nav, .runsync { width:100%; } .nav .btn { flex:1; }
+    .stats .stat { padding:0 .6rem; }
+    .ev { padding:1px 4px; font-size:.8rem; }
+    /* Month cells are too narrow for text: show a colour bar per event, keyed by the legend. */
+    .month .cell { min-height:4.2rem; padding:.2rem; }
+    .month .mev { height:5px; padding:0; font-size:0; background:var(--e); }
+    .month .more { font-size:.75rem; }
+    .month .more .w { display:none; }
+  }
 </style>
 </head>
 <body>
-  <header class="hero">
-    <nav class="topnav">
-      ${cfg.homeHref ? `<a href="${cfg.homeHref}">⌂ Home</a>` : ''}
-      ${cfg.bookHref ? `<a href="${cfg.bookHref}">📅 Booking page</a>` : ''}
-      <span class="spacer"></span>
-      ${cfg.canRun ? '<button type="button" id="runsync" class="runsync" title="Fetch every calendar now instead of waiting for the hourly sync"><span class="g" aria-hidden="true">⟳</span><span class="t">Refresh now</span></button>' : ''}
-      ${cfg.contactHref ? `<a href="${cfg.contactHref}">✉ Contact</a>` : ''}
-      ${THEME_BTN}
-    </nav>
-    <h1>${cfg.title}</h1>
-    <p>Your busy times across every calendar. Gaps are free.</p>
-  </header>
-  <div class="wrap calwrap">
-    <div class="panel">
-      <div class="toolbar">
-        <div class="field tzfield">
-          <label for="tz">Time zone</label>
-          <select id="tz"></select>
-        </div>
-        <div class="field">
-          <label>View</label>
-          <div class="viewseg">
-            <button id="v-day" data-v="day">Day</button>
-            <button id="v-week" data-v="week" class="active">Week</button>
-            <button id="v-month" data-v="month">Month</button>
-          </div>
-        </div>
-        <div class="field nav">
-          <label>&nbsp;</label>
-          <div style="display:flex; gap:.4rem;">
-            <button id="prev">‹ Prev</button>
-            <button id="today">Today</button>
-            <button id="next">Next ›</button>
-          </div>
-        </div>
+  ${siteHeader({
+    homeHref: cfg.homeHref,
+    links:
+      (cfg.bookHref ? `<a href="${cfg.bookHref}">Booking page</a>` : '') +
+      (cfg.contactHref ? `<a href="${cfg.contactHref}">Contact</a>` : ''),
+    title: cfg.title,
+    sub: 'Your busy times across every calendar. Gaps are free.',
+  })}
+  <main class="wrap">
+    <div class="toolbar">
+      <div class="viewseg" role="group" aria-label="View">
+        <button id="v-day" data-v="day">Day</button>
+        <button id="v-week" data-v="week" class="active">Week</button>
+        <button id="v-month" data-v="month">Month</button>
       </div>
-      <div id="period"></div>
-      <div class="stats" id="stats"></div>
-      <div class="legend" id="legend"></div>
+      <div class="nav">
+        <button id="prev" class="btn" type="button">Prev</button>
+        <button id="today" class="btn" type="button">Today</button>
+        <button id="next" class="btn" type="button">Next</button>
+      </div>
+      ${cfg.canRun ? '<button type="button" id="runsync" class="btn runsync" title="Fetch every calendar now instead of waiting for the hourly sync"><span class="g" aria-hidden="true">⟳</span><span class="t">Refresh now</span></button>' : ''}
+      <div class="field tzfield">
+        <label for="tz">Time zone</label>
+        <select id="tz"></select>
+      </div>
     </div>
+    <div id="period"></div>
+    <div class="stats" id="stats"></div>
+    <div class="legend" id="legend"></div>
     <div id="notify" class="notify" hidden></div>
-    <div id="status" style="margin:.8rem .2rem;color:var(--muted);font-size:.85rem;">Loading…</div>
+    <div id="status">Loading…</div>
     <div class="scroll" id="timewrap"><div class="grid" id="grid"></div></div>
     <div class="month" id="month" hidden></div>
-    <p class="hint" id="hint">Tip: swipe horizontally to see the full week on small screens.</p>
+    <p class="hint" id="hint"></p>
     ${cfg.footer ?? ''}
-  </div>
+  </main>
 
   <div id="selpop" class="selpop" hidden>
     <div class="selpop-card" role="dialog" aria-modal="true" aria-labelledby="selpop-h">
       <button class="x" id="selpop-x" aria-label="Close">×</button>
       <div class="selpop-h" id="selpop-h">Block this time in Outlook</div>
       <div class="selpop-when" id="selpop-when"></div>
-      <input id="selpop-title" placeholder="Title (optional)" autocomplete="off" />
+      <input type="text" id="selpop-title" placeholder="Title (optional)" autocomplete="off" />
       <div class="selpop-actions">
-        <button type="button" id="selpop-cancel" class="btn-ghost2">Cancel</button>
-        <a id="selpop-go" class="btn-primary2" target="_blank" rel="noopener">Open in Outlook →</a>
+        <button type="button" id="selpop-cancel" class="btn">Cancel</button>
+        <a id="selpop-go" class="btn btn-primary" target="_blank" rel="noopener">Open in Outlook</a>
       </div>
       <a id="selpop-web" class="selpop-web" target="_blank" rel="noopener" hidden>Open in browser instead</a>
     </div>
@@ -346,7 +303,7 @@ const timeWrap = document.getElementById('timewrap');
 const statusEl = document.getElementById('status');
 const statsEl = document.getElementById('stats');
 
-// Distinct, white-text-friendly categorical palette. Each UNIQUE label present
+// Distinct categorical palette; blocks are a light tint of these with dark text. Each UNIQUE label present
 // gets its own well-separated colour (assigned by position in the sorted label
 // set), so labels never collapse into a wall of blue the way a per-label hue
 // hash can. labelColor() stays as the deterministic fallback past 12 labels.
@@ -390,8 +347,16 @@ function nowMinutes(tz) { return tzParts(new Date().toISOString(), tz).minutes; 
 const fmtTime = (s, tz) => new Date(s).toLocaleTimeString([], { hour:'numeric', minute:'2-digit', timeZone: tz });
 const colLabel = (dayKey) => new Date(dayKey + 'T12:00:00').toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' });
 
+// A phone has room for three readable columns, so "Week" becomes three days there.
+const NARROW = window.matchMedia('(max-width: 700px)').matches;
+if (NARROW) document.getElementById('v-week').textContent = '3 days';
+const WEEK_STEP = NARROW ? 3 : 7;
+
+function blockCount() { return events.length + (events.length === 1 ? ' busy block.' : ' busy blocks.'); }
+
 function columns() {
   if (view === 'day') return [anchor];
+  if (NARROW) return [0, 1, 2].map((i) => addDays(anchor, i));
   const s = startOfWeek(anchor);
   return Array.from({length:7}, (_, i) => addDays(s, i));
 }
@@ -429,6 +394,15 @@ function assignLanes(items) {
     clusterEnd = Math.max(clusterEnd, it.endMin);
   }
   flush();
+}
+
+// The part of an event that falls on dayKey, or null. Events can span days.
+function eventOnDay(ev, dayKey, tz) {
+  const s = tzParts(ev.start, tz), e = tzParts(ev.end, tz);
+  if (s.dayKey > dayKey || e.dayKey < dayKey) return null;
+  const startMin = s.dayKey === dayKey ? s.minutes : 0;
+  const endMin = e.dayKey === dayKey ? e.minutes : 1440;
+  return endMin > startMin ? { ev, startMin, endMin } : null;
 }
 
 function scrollToNow(tz) {
@@ -504,8 +478,8 @@ function renderTimeGrid(tz) {
   // width (no 680px floor / no per-column min), so there's no horizontal
   // panning on mobile or a narrow window. Day view keeps roomier columns.
   const isWeek = view === 'week';
-  gridEl.style.gridTemplateColumns = (isWeek ? '2.4rem' : '3.2rem') +
-    ' repeat(' + cols.length + ', minmax(' + (isWeek ? '0' : '5.2rem') + ', 1fr))';
+  gridEl.style.gridTemplateColumns = '3.4rem' +
+    ' repeat(' + cols.length + ', minmax(' + '0' + ', 1fr))';
   gridEl.style.minWidth = '0';
   gridEl.innerHTML = '';
 
@@ -519,6 +493,8 @@ function renderTimeGrid(tz) {
       const wd = el('span','wd', d.toLocaleDateString([], { weekday:'short' }));
       const dn = el('span','dn2', d.toLocaleDateString([], { day:'numeric' }));
       h.appendChild(wd); h.appendChild(dn);
+      h.classList.add('open'); h.title = 'Open this day';
+      h.addEventListener('click', () => { anchor = c; setView('day'); render(); });
     } else {
       h.textContent = colLabel(c);
     }
@@ -539,27 +515,25 @@ function renderTimeGrid(tz) {
     // side-by-side lanes so both stay visible instead of stacking.
     const dayEvs = [];
     for (const ev of events) {
-      const s = tzParts(ev.start, tz);
-      if (s.dayKey !== c) continue;
-      const e = tzParts(ev.end, tz);
-      const endMin = (e.dayKey === c) ? e.minutes : 1440;
-      dayEvs.push({ ev, startMin: s.minutes, endMin });
+      const it = eventOnDay(ev, c, tz);
+      if (it) dayEvs.push(it);
     }
     assignLanes(dayEvs);
     for (const it of dayEvs) {
       const top = (it.startMin/1440)*DAY_PX;
-      const hgt = Math.max(16, ((it.endMin - it.startMin)/1440)*DAY_PX);
+      const hgt = Math.max(16, ((it.endMin - it.startMin)/1440)*DAY_PX - 1);
       const color = colorFor(it.ev.source);
       labels.add(it.ev.source);
-      const box = el('div','ev' + (it.ev.status==='tentative'?' tent':''), '');
-      box.style.top = top+'px'; box.style.height = hgt+'px'; box.style.background = color;
+      const box = el('div','ev' + (it.ev.status==='tentative'?' tent':'') + (hgt < 36 ? ' short' : ''), '');
+      box.style.top = top+'px'; box.style.height = hgt+'px'; box.style.setProperty('--e', color);
+      box.title = it.ev.source + ', ' + fmtTime(it.ev.start, tz) + ' to ' + fmtTime(it.ev.end, tz);
       // Equal-width lanes within the overlap cluster (left offset + width).
       box.style.left = 'calc(' + (100*it.lane/it.lanes).toFixed(4) + '% + 2px)';
       box.style.right = 'auto';
       box.style.width = 'calc(' + (100/it.lanes).toFixed(4) + '% - 4px)';
-      box.innerHTML = '<b></b><br><span></span>';
+      box.innerHTML = '<b></b><span></span>';
       box.querySelector('b').textContent = it.ev.source;
-      box.querySelector('span').textContent = fmtTime(it.ev.start, tz) + '–' + fmtTime(it.ev.end, tz);
+      box.querySelector('span').textContent = fmtTime(it.ev.start, tz) + (NARROW && isWeek ? '' : '–' + fmtTime(it.ev.end, tz));
       body.appendChild(box);
     }
     if (c === today) { // current-time line in the viewer's tz
@@ -588,15 +562,19 @@ function renderMonth(tz) {
     const cell = el('div','cell' + (c.slice(0,7)===month?'':' off') + (c===today?' today':''), '');
     cell.appendChild(el('span','dn', String(Number(c.slice(8,10)))));
     const dayEvs = events
-      .filter((ev) => tzParts(ev.start, tz).dayKey === c)
-      .sort((a,b) => tzParts(a.start, tz).minutes - tzParts(b.start, tz).minutes);
-    for (const ev of dayEvs.slice(0,3)) {
-      labels.add(ev.source);
+      .map((ev) => eventOnDay(ev, c, tz))
+      .filter(Boolean)
+      .sort((a,b) => a.startMin - b.startMin);
+    for (const { ev } of dayEvs) labels.add(ev.source);
+    for (const { ev } of dayEvs.slice(0,3)) {
       const m = el('div','mev', fmtTime(ev.start, tz) + ' ' + ev.source);
-      m.style.background = colorFor(ev.source);
+      m.style.setProperty('--e', colorFor(ev.source));
       cell.appendChild(m);
     }
-    if (dayEvs.length > 3) cell.appendChild(el('div','more', '+' + (dayEvs.length - 3) + ' more'));
+    if (dayEvs.length > 3) {
+      const more = el('div','more', '+' + (dayEvs.length - 3));
+      more.appendChild(el('span','w',' more')); cell.appendChild(more);
+    }
     cell.addEventListener('click', () => { anchor = c; setView('day'); render(); });
     monthEl.appendChild(cell);
   }
@@ -607,7 +585,7 @@ function periodLabel(tz) {
   if (view === 'day') return new Date(anchor + 'T12:00:00').toLocaleDateString([], { weekday:'long', month:'long', day:'numeric', year:'numeric' });
   if (view === 'month') return new Date(anchor + 'T12:00:00').toLocaleDateString([], { month:'long', year:'numeric' });
   const cols = columns();
-  return colLabel(cols[0]) + ' – ' + colLabel(cols[6]);
+  return colLabel(cols[0]) + ' – ' + colLabel(cols[cols.length - 1]);
 }
 
 function render() {
@@ -615,18 +593,18 @@ function render() {
   buildColors();
   if (!anchor) anchor = todayKey(tz);
   if (view === 'month') {
-    timeWrap.hidden = true; monthEl.hidden = false; hintEl.textContent = 'Tip: click a day to open its detailed view.';
+    timeWrap.hidden = true; monthEl.hidden = false; hintEl.textContent = 'Select a day to open it.';
     renderMonth(tz);
   } else {
     monthEl.hidden = true; timeWrap.hidden = false;
     hintEl.textContent = view === 'week'
-      ? 'Tip: swipe horizontally to see the full week on small screens.'
-      : 'Tip: drag across the hours (on a phone: tap the start, then tap or hold-drag to the end) to block that time in Outlook.';
+      ? 'Select a date at the top to open that day and block time in Outlook.'
+      : 'Drag across the hours to block that time in Outlook. On a phone, tap the start, then the end.';
     renderTimeGrid(tz);
   }
   renderStats(tz);
   periodEl.textContent = periodLabel(tz);
-  statusEl.textContent = events.length + ' busy block(s).';
+  statusEl.textContent = blockCount();
 }
 
 function setView(v) {
@@ -657,7 +635,7 @@ function renderNotifications() {
   notifyEl.hidden = false;
 
   const head = el('div','notify-head','');
-  head.appendChild(el('span','', '🔔 New busy events'));
+  head.appendChild(el('span','', 'New busy events'));
   head.appendChild(el('span','count', String(items.length)));
   const all = el('button','dismiss-all','Dismiss all'); all.type = 'button';
   all.addEventListener('click', () => {
@@ -699,7 +677,7 @@ const selWeb = document.getElementById('selpop-web');
 // On phones, prefer launching the Outlook app via its URL scheme; on desktop,
 // the web deep link. (Outlook iOS/Android registers ms-outlook://.)
 const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test((navigator.userAgent || ''));
-if (IS_MOBILE) selGo.textContent = 'Open in Outlook app →';
+if (IS_MOBILE) selGo.textContent = 'Open in Outlook app';
 function outlookAppEventUrl(startIso, endIso, title) {
   return 'ms-outlook://events/new?' + new URLSearchParams({ title: title || '', start: startIso, end: endIso }).toString();
 }
@@ -849,11 +827,11 @@ async function load(opts) {
 
 tzSel.addEventListener('change', () => { render(); renderNotifications(); });
 document.getElementById('prev').addEventListener('click', () => {
-  anchor = view === 'day' ? addDays(anchor, -1) : view === 'month' ? addMonths(anchor, -1) : addDays(anchor, -7);
+  anchor = view === 'day' ? addDays(anchor, -1) : view === 'month' ? addMonths(anchor, -1) : addDays(anchor, -WEEK_STEP);
   render();
 });
 document.getElementById('next').addEventListener('click', () => {
-  anchor = view === 'day' ? addDays(anchor, 1) : view === 'month' ? addMonths(anchor, 1) : addDays(anchor, 7);
+  anchor = view === 'day' ? addDays(anchor, 1) : view === 'month' ? addMonths(anchor, 1) : addDays(anchor, WEEK_STEP);
   render();
 });
 document.getElementById('today').addEventListener('click', () => { anchor = todayKey(tzSel.value); render(); });
@@ -861,8 +839,6 @@ for (const id of ['day','week','month']) {
   document.getElementById('v-' + id).addEventListener('click', () => { setView(id); render(); });
 }
 ${cfg.canRun ? RUN_BUTTON_JS : ''}
-// Default to Day view on phones; Week stays the default on desktop.
-if (window.matchMedia('(max-width: 700px)').matches) setView('day');
 load();
 loadNotifications();
 // Keep the stats + grid fresh as new invites land (the merge job runs hourly).

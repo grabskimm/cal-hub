@@ -43,6 +43,7 @@ import { fetchOwnerProjects } from './github';
 import { OWNER_BIO_DEFAULT, OWNER_PROJECTS_FALLBACK } from './owner-bio';
 import { contactEnabled, contactHtml, sendContact, validateMessage } from './contact';
 import { EMBED_JS } from './embed';
+import { FONT_PATH, fontResponse } from './font';
 import {
   bookOnCalendar,
   bookingNotifyConfig,
@@ -268,6 +269,8 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext): 
   const path = url.pathname;
   // Treat HEAD like GET for routing (clients probe feeds with HEAD).
   const isRead = request.method === 'GET' || request.method === 'HEAD';
+
+  if (isRead && path === FONT_PATH) return fontResponse(); // used by pages on every host
 
   // --- dedicated chat host (e.g. chat.example.com): a standalone, embeddable
   //     chat surface that reuses the same /chat backend. Serves the chat UI at /
@@ -651,7 +654,7 @@ function esc(s: string): string {
 // Bump this whenever the UI changes. It is shown (tiny) in the footer so you can
 // confirm at a glance WHICH build a page is actually serving — ending any
 // "is this the old cached version?" ambiguity.
-const BUILD_TAG = 'b21 · 2026-06-24 outlook-app+holddrag';
+const BUILD_TAG = 'b22 · 2026-12-28 month-calendar redesign';
 
 /** Build the © footer HTML from env (empty when no owner configured). */
 /**
@@ -823,7 +826,7 @@ function buildFooter(env: Env): string {
   // "Built it myself" line: source link + the fact it runs on Cloudflare Workers.
   const src = (env.SOURCE_URL ?? '').trim();
   const srcLink = src ? `<a href="${esc(src)}" target="_blank" rel="noopener">source</a> · ` : '';
-  const made = `<span class="madeby">⚡ Self-built · ${srcLink}runs on Cloudflare Workers</span>`;
+  const made = `<span class="madeby">Self-built · ${srcLink}runs on Cloudflare Workers</span>`;
   const lines = [copyright, made].filter(Boolean).join('<br>');
   // Build tag lives in an HTML comment — visible in view-source for diagnostics,
   // but not cluttering the page.

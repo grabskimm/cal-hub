@@ -51,8 +51,8 @@ describe('calendarHtml', () => {
 
   it('omits the nav links when no public host is configured', () => {
     expect(html).not.toContain('href="/book"');
-    expect(html).not.toContain('✉ Contact');
-    expect(html).not.toContain('⌂ Home');
+    expect(html).not.toContain('>Contact</a>');
+    expect(html).not.toContain('class="brand" href');
   });
 
   it('adds a Home link to the public host when configured', () => {
@@ -61,7 +61,7 @@ describe('calendarHtml', () => {
       fallbackTz: 'America/Los_Angeles',
       homeHref: 'https://availability.example.com',
     });
-    expect(withHome).toContain('href="https://availability.example.com">⌂ Home');
+    expect(withHome).toContain('class="brand" href="https://availability.example.com">');
   });
 
   it('offers day/week/month views and defaults to week', () => {
