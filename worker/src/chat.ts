@@ -55,6 +55,12 @@ export function localHour(iso: string, tz: string): number {
   return Number(h) % 24;
 }
 
+/** Local weekday (0=Sun..6=Sat) of a UTC instant in tz. */
+export function localWeekday(iso: string, tz: string): number {
+  const day = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: tz }).format(new Date(iso));
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(day);
+}
+
 /** Filter + cap the computed slots by the model's preferences (pure). */
 export function rankSlots(
   slots: Slot[],
@@ -73,7 +79,7 @@ export function rankSlots(
       if (h < bounds[0] || h >= bounds[1]) continue;
     }
     if (days) {
-      const wd = new Date(s.start).getUTCDay(); // good enough for day-of-week pref
+      const wd = localWeekday(s.start, tz);
       if (!days.has(wd)) continue;
     }
     out.push(s);

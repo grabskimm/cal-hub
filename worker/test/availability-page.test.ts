@@ -15,7 +15,7 @@ describe('availabilityHtml', () => {
     expect(html).toContain('id="times"');
     expect(html).toContain('createPicker(');
     expect(html).toContain('/slots.json?');
-    expect(html).toContain('/book?from=');
+    expect(html).toContain('/book?at=');
   });
 
   it('injects the optional footer', () => {

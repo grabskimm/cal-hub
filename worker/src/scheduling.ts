@@ -11,6 +11,7 @@
  * that expires. Scope the Entra app to that one mailbox with an Exchange
  * Application Access Policy.
  */
+import { type HoldsBucket, releaseHold, reserveHold } from './holds';
 import { type Busy, type SlotParams, computeSlots } from './slots';
 
 export interface SchedulingEnv {
@@ -234,4 +235,72 @@ export async function createGraphEvent(
     console.warn(`graph create threw: ${e instanceof Error ? e.message : e}`);
     return { ok: false, error: 'Could not reach the calendar API.' };
   }
+}
+
+/**
+ * Ask the owner's live mailbox whether anything overlaps the window. The merged
+ * feed can be hours old, so this catches meetings it has not seen yet. Returns
+ * null when Graph cannot answer; the caller then relies on the feed and holds.
+ */
+export async function mailboxBusy(env: SchedulingEnv, token: string, slot: Busy): Promise<boolean | null> {
+  const q = new URLSearchParams({
+    startDateTime: new Date(slot.start).toISOString(),
+    endDateTime: new Date(slot.end).toISOString(),
+    $select: 'start,end,showAs,isCancelled',
+    $top: '50',
+  });
+  try {
+    const res = await fetch(
+      `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(env.MS_MAILBOX ?? '')}/calendarView?${q}`,
+      { headers: { Authorization: `Bearer ${token}`, Prefer: 'outlook.timezone="UTC"' } },
+    );
+    if (!res.ok) {
+      console.warn(`graph calendarView ${res.status}`);
+      return null;
+    }
+    const data = (await res.json()) as {
+      value?: Array<{ start: { dateTime: string }; end: { dateTime: string }; showAs?: string; isCancelled?: boolean }>;
+    };
+    // Graph returns UTC wall time with no zone suffix.
+    const ms = (t: string) => Date.parse(/Z$/i.test(t) ? t : `${t}Z`);
+    return (data.value ?? []).some(
+      (e) =>
+        !e.isCancelled &&
+        e.showAs !== 'free' &&
+        ms(e.start.dateTime) < Date.parse(slot.end) &&
+        ms(e.end.dateTime) > Date.parse(slot.start),
+    );
+  } catch (e) {
+    console.warn(`graph calendarView threw: ${e instanceof Error ? e.message : e}`);
+    return null;
+  }
+}
+
+export type BookResult = { ok: true } | { ok: false; reason: 'taken' | 'auth' | 'create'; error: string };
+
+/**
+ * Put a validated booking on the owner's calendar, at most once per time. The
+ * hold is claimed first, so of two simultaneous requests only one gets through,
+ * and it is released if the event is not created.
+ */
+export async function bookOnCalendar(
+  env: SchedulingEnv & { BOOKING_PHONE?: string },
+  bucket: HoldsBucket,
+  booking: BookingRequest,
+  nowMs: number,
+): Promise<BookResult> {
+  const slot: Busy = { start: booking.start, end: booking.end };
+  const taken: BookResult = { ok: false, reason: 'taken', error: 'That time is no longer available.' };
+  const token = await graphToken(env);
+  if (!token) return { ok: false, reason: 'auth', error: 'Calendar authorization failed.' };
+  if (!(await reserveHold(bucket, slot, nowMs))) return taken;
+  // On a live conflict the hold stays: the time really is busy, and the feed
+  // that offered it has not caught up.
+  if (await mailboxBusy(env, token, slot)) return taken;
+  const created = await createGraphEvent(
+    env, token, buildGraphEvent(booking, { zoomLink: env.ZOOM_PERSONAL_LINK, ownerPhone: env.BOOKING_PHONE }),
+  );
+  if (created.ok) return { ok: true };
+  await releaseHold(bucket, slot, nowMs).catch(() => {});
+  return { ok: false, reason: 'create', error: created.error ?? 'Could not create the event.' };
 }

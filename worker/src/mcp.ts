@@ -23,7 +23,7 @@ import {
   type ScheduleConfig,
   type ScheduleEnv,
   bookingSlotParams,
-  isoDate,
+  localDate,
   narrowDays,
   resolveWindow,
   scheduleConfig,
@@ -300,7 +300,7 @@ export function checkSlotAvailable(
   const endMs = startMs + cfg.slotMinutes * 60_000;
   const startIso = new Date(startMs).toISOString();
   const endIso = new Date(endMs).toISOString();
-  const day = isoDate(startMs);
+  const day = localDate(startMs, ctx.cfg.workTz);
 
   const displayTz = args.display_timezone && validTimezone(args.display_timezone)
     ? args.display_timezone
@@ -347,7 +347,7 @@ export function schedulingPolicy(ctx: ToolCtx) {
     bookable_weekday_names: cfg.days.map((d) => WEEKDAY_NAMES[d]),
     meeting_length_minutes: cfg.slotMinutes,
     max_search_window_days: cfg.maxRangeDays,
-    earliest_bookable_date: isoDate(ctx.nowMs),
+    earliest_bookable_date: localDate(ctx.nowMs, ctx.cfg.workTz),
     booking: {
       method: 'web_form',
       url: cfg.bookUrl,

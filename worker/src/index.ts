@@ -44,10 +44,8 @@ import { OWNER_BIO_DEFAULT, OWNER_PROJECTS_FALLBACK } from './owner-bio';
 import { contactEnabled, contactHtml, sendContact, validateMessage } from './contact';
 import { EMBED_JS } from './embed';
 import {
+  bookOnCalendar,
   bookingNotifyConfig,
-  buildGraphEvent,
-  createGraphEvent,
-  graphToken,
   schedulingEnabled,
   sendBookingNotification,
   slotIsBookable,
@@ -59,13 +57,13 @@ import {
 import { createMcpServer } from './mcp';
 import {
   bookingSlotParams,
-  isoDate,
   loadPublicBusy,
+  localDate,
   narrowDays,
   resolveWindow,
   scheduleConfig,
 } from './schedule-config';
-import { type Busy, type Slot, computeSlots, parseDays } from './slots';
+import { type Slot, computeSlots, parseDays } from './slots';
 
 export interface Env {
   // Durable Object namespace backing the merge Container.
@@ -426,12 +424,13 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext): 
       if (!feed.ok) {
         return jsonResponse({ error: 'Availability is unavailable right now — please try again shortly.' }, 503);
       }
-      const day = isoDate(Date.parse(v.booking.start));
+      const cfg = scheduleConfig(env);
+      const day = localDate(Date.parse(v.booking.start), cfg.workTz);
       let bookable = false;
       try {
         bookable = slotIsBookable(
           feed.busy,
-          bookingSlotParams(scheduleConfig(env), day, day, Date.now()),
+          bookingSlotParams(cfg, day, day, Date.now()),
           v.booking.start,
           v.booking.end,
         );
@@ -439,12 +438,8 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext): 
         bookable = false;
       }
       if (!bookable) return jsonResponse({ error: 'That time is no longer available.' }, 409);
-      const token = await graphToken(env);
-      if (!token) return jsonResponse({ error: 'Calendar authorization failed.' }, 502);
-      const created = await createGraphEvent(
-        env, token, buildGraphEvent(v.booking, { zoomLink: env.ZOOM_PERSONAL_LINK, ownerPhone: env.BOOKING_PHONE }),
-      );
-      if (!created.ok) return jsonResponse({ error: created.error }, 502);
+      const booked = await bookOnCalendar(env, env.AVAILCAL_BUCKET, v.booking, Date.now());
+      if (!booked.ok) return jsonResponse({ error: booked.error }, booked.reason === 'taken' ? 409 : 502);
       // Push a sync so the just-booked slot drops out of availability promptly,
       // and email the owner an alert — both in the background so the booker's
       // confirmation isn't blocked on them.
@@ -736,7 +731,7 @@ async function handleChat(env: Env, ctx: ExecutionContext, payload: Record<strin
   const tz = env.SCHEDULE_WORK_TZ || env.AVAILCAL_DEFAULT_TZ || 'America/New_York';
   const durationMin = Number(env.SCHEDULE_SLOT_MINUTES ?? '30') || 30;
   const meetings = ['teams', ...(zoomEnabled(env) ? ['zoom'] : []), ...((env.BOOKING_PHONE ?? '').trim() ? ['phone'] : []), 'none'];
-  const today = isoDate(Date.now());
+  const today = localDate(Date.now(), tz);
   const bio = (env.OWNER_BIO ?? '').trim() || OWNER_BIO_DEFAULT;
   // Assistant mode answers about real projects: pull the owner's GitHub repos
   // (cached), falling back to the curated list if the lookup is unavailable.
@@ -794,7 +789,7 @@ async function handleChat(env: Env, ctx: ExecutionContext, payload: Record<strin
     const pick = action.pickIndex && action.pickIndex >= 1 && action.pickIndex <= proposed.length ? proposed[action.pickIndex - 1] : null;
     if (!pick) return jsonResponse({ reply: action.reply || 'Which time works? Tell me the number from the list.', proposed }, 200);
     if (!action.email) return jsonResponse({ reply: "Great — what's the best email for the invite?", proposed }, 200);
-    const day = isoDate(Date.parse(pick.start));
+    const day = localDate(Date.parse(pick.start), cfg.workTz);
     let okSlot = false;
     try { okSlot = slotIsBookable(busy, bookingSlotParams(cfg, day, day, nowMs), pick.start, pick.end); } catch { okSlot = false; }
     if (!okSlot) return jsonResponse({ reply: 'Ah — that time just filled up. Want a few more options?', proposed: [] }, 200);
@@ -803,10 +798,10 @@ async function handleChat(env: Env, ctx: ExecutionContext, payload: Record<strin
       { defaultSubject: env.BOOKING_TITLE ?? 'Meeting', zoomAvailable: zoomEnabled(env), phoneAvailable: Boolean((env.BOOKING_PHONE ?? '').trim()), nowMs: Date.now() },
     );
     if (!v.ok) return jsonResponse({ reply: `Hmm: ${v.error}`, proposed }, 200);
-    const token = await graphToken(env);
-    if (!token) return jsonResponse({ reply: "I couldn't reach the calendar just now — please try again in a moment." }, 200);
-    const created = await createGraphEvent(env, token, buildGraphEvent(v.booking, { zoomLink: env.ZOOM_PERSONAL_LINK, ownerPhone: env.BOOKING_PHONE }));
-    if (!created.ok) return jsonResponse({ reply: 'Something went wrong creating the event — please try the booking page.' }, 200);
+    const booked = await bookOnCalendar(env, env.AVAILCAL_BUCKET, v.booking, Date.now());
+    if (!booked.ok && booked.reason === 'taken') return jsonResponse({ reply: 'Ah — that time just filled up. Want a few more options?', proposed: [] }, 200);
+    if (!booked.ok && booked.reason === 'auth') return jsonResponse({ reply: "I couldn't reach the calendar just now — please try again in a moment." }, 200);
+    if (!booked.ok) return jsonResponse({ reply: 'Something went wrong creating the event — please try the booking page.' }, 200);
     ctx.waitUntil(triggerMerge(env).catch(() => {}));
     const whenText = new Date(pick.start).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: tz });
     const notify = bookingNotifyConfig(env);
@@ -885,15 +880,14 @@ async function handleMcp(request: Request, env: Env, ctx: ExecutionContext): Pro
   }
   const handler = createMcpHandler(
     async () => {
-      const obj = await env.AVAILCAL_BUCKET.get(PUBLIC_FREEBUSY_KEY);
-      const busy: Busy[] = obj ? await obj.json() : [];
+      const feed = await loadPublicBusy(env.AVAILCAL_BUCKET, PUBLIC_FREEBUSY_KEY);
       return createMcpServer({
         cfg: scheduleConfig(env),
-        busy,
+        busy: feed.busy,
         nowMs: Date.now(),
-        asOf: obj?.uploaded ? obj.uploaded.toISOString() : undefined,
+        asOf: feed.asOf,
         // Fail CLOSED: an absent feed must not read as "completely free".
-        dataUnavailable: !obj,
+        dataUnavailable: !feed.ok,
       });
     },
     {

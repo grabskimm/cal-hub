@@ -520,14 +520,14 @@ buildTzPicker(tzSel, CFG.fallbackTz);
 const picker = createPicker({
   calEl:$('cal'), timesEl:$('times'), monthLabelEl:$('ml'), prevEl:$('prev'), nextEl:$('next'),
   getTz: ()=>tzSel.value, getSlots: ()=>cache,
-  onTime: (s)=>{ location.href = '/book?from=' + encodeURIComponent(s.start.slice(0,10)) + '&at=' + encodeURIComponent(s.start); },
+  onTime: (s)=>{ location.href = '/book?at=' + encodeURIComponent(s.start) + '&tz=' + encodeURIComponent(tzSel.value); },
 });
 
 async function load() {
   statusEl.textContent = 'Loading…';
   try {
-    const today = new Date(); const iso=(d)=>d.toISOString().slice(0,10);
-    const q = new URLSearchParams({ from: iso(today), to: iso(new Date(today.getTime()+60*864e5)) });
+    // No "from": the server starts at today on the owner's calendar.
+    const q = new URLSearchParams({ to: new Date(Date.now()+60*864e5).toISOString().slice(0,10) });
     const res = await fetch('/slots.json?' + q.toString());
     if (!res.ok) throw new Error('HTTP ' + res.status);
     cache = (await res.json()).slots || [];

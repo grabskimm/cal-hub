@@ -343,6 +343,12 @@ configured personal link). The slot is **re-validated server-side** against
 `/slots.json` before creating (anti double-book/tamper), and the endpoint is
 protected by **Cloudflare Turnstile** + a honeypot.
 
+Each time can be booked only once. Before creating the event the Worker claims
+the time in R2 (`bookings/holds.json`, start and end only) and checks your live
+mailbox for a conflict. The claim keeps the time off every surface for 24 hours,
+which covers calendar feeds that are slow to show the new event. If you cancel a
+booking within that day, its time reopens when the claim expires.
+
 The whole feature is **gated by config** — without the `MS_*` secrets it's
 disabled and `/book` just shows the calendar links. Setup:
 

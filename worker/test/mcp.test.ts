@@ -20,7 +20,7 @@ import { type Busy } from '../src/slots';
 import { bookingSlotParams, isoDate } from '../src/schedule-config';
 import { slotIsBookable } from '../src/scheduling';
 
-const NOW = Date.parse('2026-06-22T00:00:00Z'); // a Monday
+const NOW = Date.parse('2026-06-22T12:00:00Z'); // Monday 08:00 in New York
 
 const CFG: ScheduleConfig = {
   ownerName: 'Mendel',
@@ -167,7 +167,7 @@ describe('check_slot_available', () => {
   });
 
   it('reports a time outside working hours', () => {
-    const r = checkSlotAvailable({ start_utc: '2026-06-22T03:00:00.000Z' }, ctx());
+    const r = checkSlotAvailable({ start_utc: '2026-06-23T03:00:00.000Z' }, ctx());
     expect(r.available).toBe(false);
     expect(r.reason).toBe('outside_working_hours');
   });
