@@ -22,17 +22,13 @@ describe('availabilityHtml', () => {
     expect(html).toContain('© 2026 Mendel Grabski. All rights reserved.');
   });
 
-  it('lists each time on its own row (vertical list of full-width chips)', () => {
-    expect(SHARED_CSS).toMatch(/\.times\s*\{[^}]*flex-direction:\s*column/);
-    expect(SHARED_CSS).toMatch(/\.times \.chip\s*\{[^}]*width:\s*100%/);
+  it('keeps each day circle within its column so days cannot overlap', () => {
+    expect(SHARED_CSS).toMatch(/\.cal-cell\s*\{[^}]*width:min\(100%/);
+    expect(SHARED_CSS).not.toMatch(/\.cal-cell\s*\{[^}]*min-height/);
   });
 
-  it('puts the times panel on the right and slides it in', () => {
-    // Calendly layout: calendar (fixed width) + times column side-by-side,
-    // and the times animate in when shown.
-    expect(SHARED_CSS).toMatch(/\.booklayout\s*\{[^}]*display:\s*flex/);
-    expect(SHARED_CSS).toMatch(/\.times\s*\{[^}]*animation:\s*slidein/);
-    expect(SHARED_CSS).toContain('@keyframes slidein');
+  it('puts the times beside the calendar', () => {
+    expect(SHARED_CSS).toMatch(/\.booklayout\s*\{[^}]*display:grid/);
   });
 
   it('has a mobile breakpoint', () => {
@@ -40,17 +36,17 @@ describe('availabilityHtml', () => {
   });
 
   it('does not embed a chat widget unless chat config is provided', () => {
-    expect(html).not.toContain('chat-fab');
+    expect(html).not.toContain('id="chatOpen"');
     expect(html).not.toContain('initChatWidget(');
   });
 
-  it('embeds the chat as a floating pop-up (not inline below the calendar) when configured', () => {
+  it('opens the chat from the top bar, so nothing floats over the times', () => {
     const withChat = availabilityHtml({
       title: 'Find a time with Mendel', fallbackTz: 'UTC',
       chat: { heading: 'Chat with Mendel', greeting: 'Hi! When works?', turnstileSiteKey: '0xSITEKEY' },
     });
-    // Floating launcher + docked popup, not an inline panel.
-    expect(withChat).toContain('class="chat-fab"');
+    const nav = withChat.slice(withChat.indexOf('<nav class="site">'), withChat.indexOf('</nav>'));
+    expect(nav).toContain('id="chatOpen"');
     expect(withChat).toContain('id="chatPopup"');
     expect(withChat).toContain('Chat with Mendel');
     expect(withChat).toContain('class="chat-thread"');
