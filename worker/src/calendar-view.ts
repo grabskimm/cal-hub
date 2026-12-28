@@ -145,7 +145,7 @@ ${THEME_HEAD}
   .month .cell.today .dn { background:var(--brand); color:var(--onbrand); }
   .month .dn { display:inline-grid; place-items:center; min-width:1.6rem; height:1.6rem; border-radius:50%; font-size:.875rem; }
   .month .mev { margin-top:3px; font-size:.8rem; line-height:1.35; border-radius:4px; padding:1px 5px;
-    background:color-mix(in srgb, var(--e) 18%, var(--bg)); color:color-mix(in srgb, var(--e) 50%, var(--ink));
+    background:color-mix(in srgb, var(--e) 42%, var(--bg)); color:var(--ink);
     overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .month .more { font-size:.8rem; color:var(--muted); margin-top:2px; }
   /* drag-to-select (Day view) -> block time in Outlook */
@@ -213,12 +213,12 @@ ${THEME_HEAD}
   .hourline { height:44px; border-bottom:1px solid var(--line); }
   /* Tinted blocks with dark text. A label that does not fit ends in an ellipsis. */
   .ev { position:absolute; border-radius:5px; padding:1px 6px; font-size:.85rem; line-height:1.3; overflow:hidden;
-    background:color-mix(in srgb, var(--e) 20%, var(--bg)); color:color-mix(in srgb, var(--e) 50%, var(--ink)); }
+    background:color-mix(in srgb, var(--e) 42%, var(--bg)); color:var(--ink); }
   .ev b, .ev span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ev b { font-weight:600; }
   .ev.short span { display:none; }
   .ev.short { line-height:1.1; }
-  .ev.tent { background:color-mix(in srgb, var(--e) 8%, var(--bg)); border:1px dashed color-mix(in srgb, var(--e) 70%, var(--bg)); }
+  .ev.tent { background:color-mix(in srgb, var(--e) 16%, var(--bg)); border:1.5px dashed var(--e); }
   @media (max-width:620px){
     .nav, .runsync { width:100%; } .nav .btn { flex:1; }
     .stats .stat { padding:0 .6rem; }
