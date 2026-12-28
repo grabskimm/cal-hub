@@ -131,7 +131,7 @@ ${cfg.scheduling?.enabled && cfg.scheduling.turnstileSiteKey
           <input type="tel" id="r-phone" autocomplete="tel" placeholder="+1 555 123 4567" />
           <p class="rphone-note">I'll call you at the number you give, or reach me at <b>${escapeHtml(cfg.scheduling.phone)}</b>.</p>
         </div>` : ''}
-        <input class="hp" type="text" id="r-company" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <input class="hp" type="text" id="r-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
         ${cfg.scheduling.turnstileSiteKey
           ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(cfg.scheduling.turnstileSiteKey)}"></div>`
           : ''}
@@ -181,6 +181,10 @@ window.addEventListener('error', (e)=> showErr((e && e.message) || 'Unexpected e
 window.addEventListener('unhandledrejection', (e)=> showErr((e && e.reason && e.reason.message) || 'Unexpected error'));
 
 buildTzPicker(tzSel, CFG.fallbackTz);
+// Keep the zone chosen on the availability page, so the time does not appear to change.
+const params = new URLSearchParams(location.search);
+const tzParam = params.get('tz');
+if (tzParam && [...tzSel.options].some((o)=>o.value===tzParam)) tzSel.value = tzParam;
 titleEl.value = CFG.title || 'Meeting';
 // Editing the subject in the modal re-targets the calendar links live.
 if ($('m-subject')) $('m-subject').addEventListener('input', renderCalRow);
@@ -215,6 +219,12 @@ function renderCalRow() {
   cr.appendChild(linkBtn('Apple', icsUrl, { download:true, icon: ICON_ICS }));
 }
 
+// Show the booker's phone field only while "Phone" is chosen.
+function syncPhoneField() {
+  const m = document.querySelector('input[name=mtg]:checked'), pw = $('r-phone-wrap');
+  if (pw) pw.hidden = !(m && m.value === 'phone');
+}
+
 function openModal(s, tz) {
  try {
   currentSlot = s;
@@ -234,7 +244,7 @@ function openModal(s, tz) {
   if (CFG.scheduling && CFG.scheduling.enabled) {
     const rs = $('r-status'); if (rs) rs.textContent = '';
     const bb = $('book-body'), cf = $('confirmed'); if (bb) bb.hidden = false; if (cf) cf.hidden = true;
-    const pw = $('r-phone-wrap'); if (pw) pw.hidden = true; // default meeting is Teams
+    syncPhoneField(); // the meeting choice carries over between slots
     if (window.turnstile && CFG.scheduling.turnstileSiteKey) { try { window.turnstile.reset(); } catch(e){} }
   }
  } catch (err) { showErr('Could not open booking options: ' + (err && err.message ? err.message : err)); }
@@ -246,12 +256,7 @@ modal.addEventListener('click', (e)=>{ if (e.target===modal) closeModal(); });
 // "Book it for me" → POST /book (the server creates the event + emails the invite).
 if (CFG.scheduling && CFG.scheduling.enabled) {
   const sendBtn = $('r-send');
-  // Reveal the booker's phone field only when "Phone" is chosen.
-  const phoneWrap = $('r-phone-wrap');
-  document.querySelectorAll('input[name=mtg]').forEach((r)=> r.addEventListener('change', ()=>{
-    const m = document.querySelector('input[name=mtg]:checked');
-    if (phoneWrap) phoneWrap.hidden = !(m && m.value === 'phone');
-  }));
+  document.querySelectorAll('input[name=mtg]').forEach((r)=> r.addEventListener('change', syncPhoneField));
   sendBtn.addEventListener('click', async ()=>{
     const st = $('r-status');
     if (!currentSlot) { st.className='rstatus err'; st.textContent='Pick a time first.'; return; }
@@ -265,27 +270,30 @@ if (CFG.scheduling && CFG.scheduling.enabled) {
       turnstile = (tIn && tIn.value) || '';
       if (!turnstile) { st.className='rstatus err'; st.textContent='Please complete the verification.'; return; }
     }
+    const slot = currentSlot, when = $('mwhen').textContent; // the modal may show another slot by the time this returns
     sendBtn.disabled=true; st.className='rstatus'; st.textContent='Sending…';
     try {
       const res = await fetch((CFG.slotsBase||'') + '/book', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
-          start: currentSlot.start, end: currentSlot.end, email,
+          start: slot.start, end: slot.end, email,
           name: ($('r-name').value||'').trim(),
           subject: (($('m-subject') && $('m-subject').value.trim()) || titleEl.value || CFG.title || 'Meeting'),
           meeting, phone: ($('r-phone') ? $('r-phone').value.trim() : ''),
-          company: ($('r-company').value||''), turnstile,
+          company: ($('r-hp').value||''), turnstile,
         }),
       });
       const data = await res.json().catch(()=>({}));
       if (res.ok) {
         // Swap the modal to a confirmation screen.
-        $('c-when').textContent = $('mwhen').textContent;
+        $('c-when').textContent = when;
         $('c-email').textContent = email;
         $('book-body').hidden = true;
         $('confirmed').hidden = false;
+        dropSlot(slot);
       } else {
         st.className='rstatus err'; st.textContent=(data && data.error) || 'Could not book. Try again.';
+        if (res.status === 409) dropSlot(slot); // someone else took it; stop offering it
         if (window.turnstile) { try { window.turnstile.reset(); } catch(e){} }
       }
     } catch (e) { st.className='rstatus err'; st.textContent='Network error — please try again.'; }
@@ -295,9 +303,18 @@ if (CFG.scheduling && CFG.scheduling.enabled) {
 }
 document.addEventListener('keydown', (e)=>{ if (e.key==='Escape') closeModal(); });
 
-// If we arrived from the home page with ?from=YYYY-MM-DD, preselect that date so
-// the chosen day's times appear straight away.
-const fromParam = (new URLSearchParams(location.search).get('from') || '').slice(0, 10);
+// Stop offering a time that was just booked, without waiting for a reload.
+function dropSlot(slot) {
+  cache = cache.filter((s)=>s.start !== slot.start);
+  picker.refresh();
+}
+
+// Arriving from the home page with ?at=ISO, preselect that day in the shown zone
+// so its times appear straight away. ?from=YYYY-MM-DD still works for old links.
+const atParam = params.get('at');
+const fromParam = atParam && !isNaN(Date.parse(atParam))
+  ? new Date(atParam).toLocaleDateString('en-CA', { timeZone: tzSel.value })
+  : (params.get('from') || '').slice(0, 10);
 const picker = createPicker({
   calEl:$('cal'), timesEl:$('times'), monthLabelEl:$('ml'), prevEl:$('prev'), nextEl:$('next'),
   getTz: ()=>tzSel.value, getSlots: ()=>cache,
@@ -308,8 +325,8 @@ const picker = createPicker({
 async function load() {
   statusEl.textContent='Loading…';
   try {
-    const today = new Date(); const iso=(d)=>d.toISOString().slice(0,10);
-    const q = new URLSearchParams({ from: iso(today), to: iso(new Date(today.getTime()+60*864e5)) });
+    // No "from": the server starts at today on the owner's calendar.
+    const q = new URLSearchParams({ to: new Date(Date.now()+60*864e5).toISOString().slice(0,10) });
     const res = await fetch((CFG.slotsBase||'') + '/slots.json?' + q.toString());
     if (!res.ok) throw new Error('HTTP '+res.status);
     cache = (await res.json()).slots || [];
@@ -317,8 +334,11 @@ async function load() {
     picker.refresh();
     // Came from the availability page with a specific slot (?at=ISO)? Open its
     // booking options straight away — no need to pick the same time twice.
-    const at = new URLSearchParams(location.search).get('at');
-    if (at) { const slot = cache.find((x)=>x.start===at); if (slot) openModal(slot, tzSel.value); }
+    if (atParam) {
+      const slot = cache.find((x)=>x.start===atParam);
+      if (slot) openModal(slot, tzSel.value);
+      else if (cache.length) statusEl.textContent = 'That time is no longer available. Please pick another.';
+    }
   } catch (e) { statusEl.textContent='Could not load: '+e.message; }
 }
 

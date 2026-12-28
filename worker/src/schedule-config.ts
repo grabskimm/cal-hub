@@ -13,6 +13,7 @@
  * Pure and env-shaped (no Worker globals beyond the R2 binding in loadPublicBusy),
  * so it unit tests in plain node like the rest of the repo.
  */
+import { type Hold, HOLDS_KEY, activeHolds } from './holds';
 import { type Busy, type SlotParams, parseDays } from './slots';
 
 /** The env subset that defines owner scheduling policy. */
@@ -87,6 +88,15 @@ export function isoDate(ms: number): string {
 }
 
 /**
+ * YYYY-MM-DD of an instant on the owner's own calendar. Slot dates are read in
+ * the work timezone, so "today" and "the day of this slot" must be too: the UTC
+ * date is already tomorrow during a US afternoon or evening.
+ */
+export function localDate(ms: number, tz: string): string {
+  return new Date(ms).toLocaleDateString('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+}
+
+/**
  * Parse YYYY-MM-DD as UTC midnight, or null when it is not a REAL calendar date.
  * Date.parse alone is not enough: it returns NaN for `9999-99-99`, and a NaN
  * bound must reject the request, never silently disable a range clamp.
@@ -119,7 +129,7 @@ export function resolveWindow(
   nowMs: number,
   defaultSpanDays: number,
 ): Window | null {
-  const todayMs = utcDateMs(isoDate(nowMs)) as number;
+  const todayMs = utcDateMs(localDate(nowMs, cfg.workTz)) as number;
   const parsedFrom = rawFrom == null ? todayMs : utcDateMs(rawFrom);
   if (parsedFrom === null) return null;
   const fromMs = Math.max(parsedFrom, todayMs);
@@ -153,13 +163,18 @@ export interface BusyLoad {
  * Read the anonymized public feed. FAILS CLOSED: a missing object must not
  * become `busy = []`, which would advertise every working hour as free —
  * reachable whenever the merge job has not run or the public feed is disabled.
+ *
+ * Active holds are folded in, so a time booked since the last merge is busy on
+ * every surface.
  */
 export async function loadPublicBusy(
   bucket: { get(key: string): Promise<{ json<T>(): Promise<T>; uploaded?: Date } | null> },
   key: string,
+  nowMs: number = Date.now(),
 ): Promise<BusyLoad> {
-  const obj = await bucket.get(key);
+  const [obj, held] = await Promise.all([bucket.get(key), bucket.get(HOLDS_KEY)]);
   if (!obj) return { ok: false, busy: [] };
-  const busy = await obj.json<Busy[]>();
+  const holds = held ? activeHolds(await held.json<Hold[]>(), nowMs) : [];
+  const busy = [...(await obj.json<Busy[]>()), ...holds.map(({ start, end }) => ({ start, end }))];
   return { ok: true, busy, asOf: obj.uploaded ? obj.uploaded.toISOString() : undefined };
 }

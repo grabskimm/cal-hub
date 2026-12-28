@@ -11,7 +11,7 @@ import {
 } from '../src/schedule-config';
 import { computeSlots } from '../src/slots';
 
-const NOW = Date.parse('2026-06-22T00:00:00Z'); // Monday
+const NOW = Date.parse('2026-06-22T12:00:00Z'); // Monday 08:00 in New York
 
 describe('scheduleConfig', () => {
   it('applies the documented owner defaults', () => {
@@ -142,7 +142,7 @@ describe('loadPublicBusy fails closed', () => {
 
 describe('utcDateMs', () => {
   it('accepts real dates and rejects overflow', () => {
-    expect(utcDateMs('2026-06-22')).toBe(NOW);
+    expect(utcDateMs('2026-06-22')).toBe(Date.parse('2026-06-22T00:00:00Z'));
     expect(utcDateMs('9999-99-99')).toBeNull();
     expect(utcDateMs('2026-02-30')).toBeNull();
   });
